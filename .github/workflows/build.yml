@@ -21,11 +21,18 @@ jobs:
         # git refuses to run ("dubious ownership") and `git describe` in build.gradle fails.
         run: git config --global --add safe.directory '*'
 
+      - name: Compute Gradle cache key
+        id: gradlekey
+        # hashFiles() fails in the post step of container jobs, so hash in the shell instead.
+        run: |
+          h=$(find . -name '*.gradle' -not -path './.gradle/*' | sort | xargs cat gradle/wrapper/gradle-wrapper.properties | sha256sum | cut -c1-16)
+          echo "key=gradle-$h" >> "$GITHUB_OUTPUT"
+
       - name: Gradle cache
         uses: actions/cache@v4
         with:
           path: .gradle
-          key: gradle-${{ hashFiles('**/*.gradle', 'gradle/wrapper/gradle-wrapper.properties') }}
+          key: ${{ steps.gradlekey.outputs.key }}
 
       - name: Build humla-spongycastle
         run: |
