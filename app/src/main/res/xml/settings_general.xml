@@ -83,4 +83,10 @@
         android:summary="@string/pref_start_upIn_pinned_mode_sum"
         android:title="@string/pref_start_up_in_pinned_mode"
         app:iconSpaceReserved="false" />
+    <CheckBoxPreference
+        android:defaultValue="false"
+        android:key="start_on_boot"
+        android:summary="@string/startOnBootSum"
+        android:title="@string/startOnBoot"
+        app:iconSpaceReserved="false" />
 </PreferenceScreen>

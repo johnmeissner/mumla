@@ -151,6 +151,13 @@
         android:defaultValue="false" />
 
     <restriction
+        android:key="start_on_boot"
+        android:restrictionType="bool"
+        android:title="@string/startOnBoot"
+        android:description="@string/startOnBootSum"
+        android:defaultValue="false" />
+
+    <restriction
         android:key="defaultUsername"
         android:restrictionType="string"
         android:title="@string/defaultUsername"

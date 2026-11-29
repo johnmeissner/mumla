@@ -239,6 +239,16 @@
     <!-- Used only by flavor "foss" -->
     <string name="donate_foss">Donate</string>
 
+    <!-- Start at boot -->
+    <string name="startOnBoot">Start at boot</string>
+    <string name="startOnBootSum">Open the app when the device starts or the app is updated. Servers marked for automatic connection are then joined.</string>
+    <string name="startOnBootOverlayTitle">Allow starting automatically</string>
+    <string name="startOnBootOverlayMsg">Android only lets the app open itself after boot if it may \"Display over other apps\". Without it you will get a notification to tap instead.</string>
+    <string name="startOnBootOverlayOpen">Open settings</string>
+    <string name="bootChannelName">Startup</string>
+    <string name="bootNotificationTitle">Radio is ready</string>
+    <string name="bootNotificationText">Tap to start Radio and connect</string>
+
     <!-- Bluetooth PTT -->
     <string name="btSettings">Bluetooth</string>
     <string name="btAutoSco">Use Bluetooth headset audio</string>

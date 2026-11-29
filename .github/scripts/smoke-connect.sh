@@ -58,4 +58,33 @@ adb logcat -d -b crash > "$OUT/crash.txt"
   grep -iE "mumla|humla|radio|ManagedConfig|BluetoothPtt|AndroidRuntime" "$OUT/logcat.txt" | tail -60
   echo '```'
 } | tee -a "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
-grep -q "FATAL EXCEPTION" "$OUT/logcat.txt" "$OUT/crash.txt" && exit 1 || exit 0
+grep -q "FATAL EXCEPTION" "$OUT/logcat.txt" "$OUT/crash.txt" && exit 1
+
+# ---- Start-at-boot test: turn the setting on, allow overlay, reboot, expect the app running ----
+if [ "${SKIP_BOOT_TEST:-}" != "1" ]; then
+  adb shell am force-stop $PKG
+  adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
+  PREFS=/data/data/$PKG/shared_prefs/${PKG}_preferences.xml
+  adb shell "grep -q start_on_boot $PREFS || sed -i 's#</map>#    <boolean name=\"start_on_boot\" value=\"true\" />\n</map>#' $PREFS"
+  adb shell cat $PREFS | grep start_on_boot
+  adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
+  adb logcat -c
+  adb reboot
+  adb wait-for-device
+  for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done
+  ok=no
+  for i in $(seq 1 20); do
+    sleep 3
+    tap_text "connect" "allow" "ok" || true
+    if adb shell pidof $PKG >/dev/null && adb shell dumpsys activity activities | grep -q "$PKG/se.lublin.mumla.app.MumlaActivity"; then ok=yes; break; fi
+  done
+  adb logcat -d > "$OUT/boot-logcat.txt"
+  {
+    echo "### Start at boot"
+    echo "App opened after reboot: $ok"
+    grep -E "BootReceiver|FATAL" "$OUT/boot-logcat.txt" | head -10 | sed 's/^/    /'
+  } | tee -a "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+  [ "$ok" = yes ] || exit 1
+  grep -q "FATAL EXCEPTION" "$OUT/boot-logcat.txt" && exit 1
+fi
+exit 0

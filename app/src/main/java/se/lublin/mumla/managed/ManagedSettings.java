@@ -95,6 +95,7 @@ public final class ManagedSettings {
         bool(Settings.PREF_FORCE_TCP);
         bool(Settings.PREF_USE_TOR);
         bool(Settings.PREF_START_UP_IN_PINNED_MODE);
+        bool("start_on_boot"); // fork: BootReceiver
         // Authentication
         text(Settings.PREF_DEFAULT_USERNAME);
         // Audio

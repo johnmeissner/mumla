@@ -52,6 +52,7 @@ the user can change it again.
 | `forceTcp` | bool | TCP only, no UDP voice (`false`) |
 | `useTor` | bool | Connect via Orbot/Tor; needs Orbot installed (`false`) |
 | `startUpInPinnedMode` | bool | Open pinned-channels view after connecting (`false`) |
+| `start_on_boot` | bool | Open the app after boot and after app updates (`false`); see *Starting at boot* |
 | **Authentication** | | |
 | `defaultUsername` | string | Username for new servers (`Mumla_User`). Empty = not managed. |
 | **Audio** | | |
@@ -124,6 +125,21 @@ through MDM. *Forget learned button* goes back to the built-in profiles.
 PTT only transmits when the input method is push-to-talk
 (`audioInputMethod: "ptt"`). Device-owner MDMs can pre-grant
 `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN`.
+
+## Starting at boot
+
+With `start_on_boot` on (and a managed server with `auto_connect: true`),
+a phone reboots back onto the net without anyone touching it. Radio opens
+after boot and after each app update (e.g. a new APK pushed by MDM), then
+connects.
+
+Android 10+ only lets an app open itself in the background if it has
+**Display over other apps**. Turning the setting on in the app offers a
+shortcut to grant it. On fully managed devices you can usually grant
+`SYSTEM_ALERT_WINDOW` from the MDM, or use the MDM's kiosk / "launch on
+boot" feature. Without it, Radio posts a high-priority "Radio is ready —
+tap to start" notification instead. (Android 14+ doesn't let apps start a
+microphone service directly at boot, so opening the app is required.)
 
 ### Behaviour
 
