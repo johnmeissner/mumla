@@ -85,6 +85,8 @@ works.
   server passwords (in the app's private SQLite DB). Managed
   configuration values themselves are held by the OS and are only
   readable by the app.
-* Managed configuration is per package name. This fork keeps
-  `se.lublin.mumla`; if you want to install it side-by-side with upstream
-  Mumla, change `applicationId` in `app/build.gradle`.
+* Managed configuration is per package name. This fork's application ID
+  is **`me.radiomesh.mumla`** (`.donation` / `.beta` suffixes for those
+  flavors), so target that in your MDM. It installs side-by-side with
+  upstream Mumla and does not receive its updates or data. The Java
+  package/`namespace` stays `se.lublin.mumla` to keep upstream merges easy.
