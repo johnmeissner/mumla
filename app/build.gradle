@@ -103,6 +103,19 @@ android {
         }
     }
 
+    // Fork CI: sign release builds with a keystore supplied via environment variables
+    // (GitHub Actions secrets, see .github/workflows/build.yml). Without them nothing changes.
+    if (System.getenv("MUMLA_KEYSTORE")) {
+        signingConfigs {
+            release {
+                storeFile file(System.getenv("MUMLA_KEYSTORE"))
+                storePassword System.getenv("MUMLA_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("MUMLA_KEY_ALIAS")
+                keyPassword System.getenv("MUMLA_KEY_PASSWORD") ?: System.getenv("MUMLA_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         // signingConfig beta will override
         release {

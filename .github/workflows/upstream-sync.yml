@@ -1,0 +1,109 @@
+name: Monthly upstream sync + APK
+
+# Merges quite/mumla master into this branch once a month, then builds an APK and publishes it
+# as a GitHub Release. Scheduled workflows only run from the repository's DEFAULT branch, so
+# this branch must be the default (Settings → General → Default branch).
+
+on:
+  schedule:
+    - cron: '17 9 1 * *'   # 09:17 UTC on the 1st of every month
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_URL: https://github.com/quite/mumla
+  UPSTREAM_BRANCH: master
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.merge.outputs.sha }}
+      version: ${{ steps.merge.outputs.version }}
+      changed: ${{ steps.merge.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Merge upstream
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream "$UPSTREAM_URL"
+          git fetch --tags upstream "$UPSTREAM_BRANCH"
+
+          # Keep the fork's plain master an exact mirror of upstream (best effort).
+          git push origin "refs/remotes/upstream/$UPSTREAM_BRANCH:refs/heads/$UPSTREAM_BRANCH" \
+            || echo "::warning::Could not fast-forward the fork's $UPSTREAM_BRANCH branch"
+
+          before=$(git rev-parse HEAD)
+          if ! git merge --no-edit "upstream/$UPSTREAM_BRANCH" \
+               -m "Merge upstream $UPSTREAM_URL ($UPSTREAM_BRANCH)"; then
+            files=$(git diff --name-only --diff-filter=U)
+            git merge --abort
+            body=$(printf 'The monthly upstream sync could not merge `%s` automatically.\n\nConflicting files:\n```\n%s\n```\n\nResolve locally:\n```\ngit fetch %s %s\ngit merge FETCH_HEAD\n```\nRun: %s' \
+              "$UPSTREAM_BRANCH" "$files" "$UPSTREAM_URL" "$UPSTREAM_BRANCH" \
+              "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
+            gh issue create --title "Upstream sync conflict $(date -u +%Y-%m-%d)" --body "$body" \
+              || echo "::warning::Could not open an issue (are Issues enabled on this repo?)"
+            echo "::error::Merge conflict with upstream in: $files"
+            exit 1
+          fi
+
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          git push origin --tags || true
+
+          after=$(git rev-parse HEAD)
+          echo "sha=$after" >> "$GITHUB_OUTPUT"
+          echo "changed=$([ "$before" != "$after" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "version=$(git describe --tags --match '[0-9]*.[0-9]*.[0-9]*' --always)" >> "$GITHUB_OUTPUT"
+          echo "Merged upstream: $before -> $after" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: sync
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ needs.sync.outputs.sha }}
+    secrets: inherit
+
+  release:
+    needs: [sync, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mumla-apk
+          path: apk
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.sync.outputs.version }}
+          SHA: ${{ needs.sync.outputs.sha }}
+        run: |
+          set -e
+          tag="radiomesh-$VERSION"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists (no new commits); nothing to publish." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          mkdir out
+          for f in $(find apk -name '*.apk'); do
+            cp "$f" "out/me.radiomesh.mumla-$VERSION-$(basename "$f" .apk | sed 's/^mumla-//').apk"
+          done
+          gh release create "$tag" out/*.apk -R "$GITHUB_REPOSITORY" --target "$SHA" \
+            --title "Mumla (radiomesh) $VERSION" \
+            --notes "Automatic monthly build after merging upstream quite/mumla. Commit $SHA."
+          echo "Published release $tag" >> "$GITHUB_STEP_SUMMARY"

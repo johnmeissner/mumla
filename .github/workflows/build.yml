@@ -4,6 +4,21 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Commit to build (default is the triggering ref)'
+        type: string
+        required: false
+    secrets:
+      SIGNING_KEYSTORE_BASE64:
+        required: false
+      SIGNING_KEYSTORE_PASSWORD:
+        required: false
+      SIGNING_KEY_ALIAS:
+        required: false
+      SIGNING_KEY_PASSWORD:
+        required: false
 
 jobs:
   assemble:
@@ -13,6 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.ref }}
           submodules: recursive
           fetch-depth: 0  # app/build.gradle derives versionName from `git describe --tags`
 
@@ -41,12 +57,30 @@ jobs:
           cd libraries/humla/libs/humla-spongycastle
           ../../gradlew jar
 
-      - name: Assemble debug APK
+      - name: Assemble APK
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           export GRADLE_USER_HOME=$GITHUB_WORKSPACE/.gradle
-          ./gradlew --console=plain assembleFossDebug
+          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
+            # Stable signing key: builds can be installed as updates over each other.
+            echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            export MUMLA_KEYSTORE="$RUNNER_TEMP/release.keystore"
+            export MUMLA_KEYSTORE_PASSWORD="$SIGNING_KEYSTORE_PASSWORD"
+            export MUMLA_KEY_ALIAS="$SIGNING_KEY_ALIAS"
+            export MUMLA_KEY_PASSWORD="$SIGNING_KEY_PASSWORD"
+            ./gradlew --console=plain assembleFossRelease
+            rm -f "$RUNNER_TEMP/release.keystore"
+          else
+            echo "::warning::No SIGNING_KEYSTORE_BASE64 secret: building a debug APK with a throwaway key. It cannot be installed as an update over APKs from other runs."
+            ./gradlew --console=plain assembleFossDebug
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
-          name: mumla-foss-debug
-          path: app/build/outputs/apk/foss/debug/*.apk
+          name: mumla-apk
+          path: app/build/outputs/apk/foss/*/*.apk
+          if-no-files-found: error
