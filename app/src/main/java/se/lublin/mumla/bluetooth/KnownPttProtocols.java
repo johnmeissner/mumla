@@ -38,11 +38,17 @@ import java.util.UUID;
  *       (chepil/HyTalkPTT)</li>
  *   <li>Inrico mics over HFP: vendor AT event +XEVENT=TALK,1 / TALK,0, company id 85.
  *       (chepil/HyTalkPTT)</li>
+ *   <li>BTECH BS-22: Qualcomm/CSR GAIA notification characteristic
+ *       00001102-d102-11e1-9b23-00025b00a5a5, 10 0a 01 01 10 10 = down,
+ *       10 0a 01 01 10 11 = up (captured with the learn dialog on a real BS-22).</li>
  * </ul>
  */
 public final class KnownPttProtocols {
     public static final UUID INRICO_BLE_CHAR = UUID.fromString("894c8042-e841-461c-a5c9-5a73d25db08e");
     public static final UUID HM10_CHAR = UUID.fromString("0000ffe1-0000-1000-8000-00805f9b34fb");
+    public static final UUID GAIA_NOTIFY_CHAR = UUID.fromString("00001102-d102-11e1-9b23-00025b00a5a5");
+    private static final byte[] BS22_PTT_DOWN = {0x10, 0x0a, 0x01, 0x01, 0x10, 0x10};
+    private static final byte[] BS22_PTT_UP = {0x10, 0x0a, 0x01, 0x01, 0x10, 0x11};
 
     public static final String ASCII_PRESS = "+PTT=P";
     public static final String ASCII_RELEASE = "+PTT=R";
@@ -63,6 +69,11 @@ public final class KnownPttProtocols {
         Boolean ascii = decodeAscii(new String(value, StandardCharsets.US_ASCII));
         if (ascii != null) {
             return ascii;
+        }
+        if (GAIA_NOTIFY_CHAR.equals(characteristic)) {
+            if (java.util.Arrays.equals(value, BS22_PTT_DOWN)) return Boolean.TRUE;
+            if (java.util.Arrays.equals(value, BS22_PTT_UP)) return Boolean.FALSE;
+            return null; // other GAIA traffic (other keys, status)
         }
         if (INRICO_BLE_CHAR.equals(characteristic) || HM10_CHAR.equals(characteristic)) {
             int v = value[0] & 0xff;

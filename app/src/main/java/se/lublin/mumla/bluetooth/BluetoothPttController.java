@@ -110,6 +110,7 @@ public class BluetoothPttController implements BlePttClient.Listener {
 
     /** Server session became usable. */
     public void onConnected() {
+        mWarnedNoHeadset = false;
         updateMediaSession();
         updateBle();
         updateAutoSco();
@@ -206,30 +207,77 @@ public class BluetoothPttController implements BlePttClient.Listener {
 
     // ---- Automatic Bluetooth headset audio (SCO) ------------------------------------
 
-    private boolean scoHeadsetPresent() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-            //noinspection deprecation
-            return mAudioManager.isBluetoothScoAvailableOffCall();
+    private static boolean isHeadsetType(int type) {
+        return type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && type == AudioDeviceInfo.TYPE_BLE_HEADSET);
+    }
+
+    /** Bluetooth headset usable for calls (classic HFP, or LE Audio on Android 12+), or null. */
+    private AudioDeviceInfo findHeadset() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            for (AudioDeviceInfo d : mAudioManager.getAvailableCommunicationDevices()) {
+                if (isHeadsetType(d.getType())) return d;
+            }
+            return null;
         }
-        for (AudioDeviceInfo d : mAudioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
-            if (d.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) {
-                return true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            for (AudioDeviceInfo d : mAudioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
+                if (isHeadsetType(d.getType())) return d;
             }
         }
-        return false;
+        return null;
     }
+
+    private boolean mRoutedToHeadset;
+    private boolean mWarnedNoHeadset;
 
     private void maybeStartSco() {
         if (!mPrefs.getBoolean(PREF_AUTO_SCO, false) || !mHost.isSessionConnected()) {
             return;
         }
         try {
-            if (!mHost.isBluetoothScoOn() && scoHeadsetPresent()) {
-                Log.i(TAG, "Bluetooth headset present, enabling SCO audio");
-                mHost.startBluetoothSco();
+            AudioDeviceInfo headset = findHeadset();
+            boolean legacyAvailable = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
+                    && mAudioManager.isBluetoothScoAvailableOffCall();
+            if (headset == null && !legacyAvailable) {
+                Log.i(TAG, "No Bluetooth headset audio device available");
+                if (!mWarnedNoHeadset) {
+                    mWarnedNoHeadset = true;
+                    android.widget.Toast.makeText(mContext, se.lublin.mumla.R.string.btNoHeadsetAudio,
+                            android.widget.Toast.LENGTH_LONG).show();
+                }
+                return;
             }
+            // Routing to a headset only applies in communication mode.
+            mAudioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (mAudioManager.getCommunicationDevice() == null
+                        || mAudioManager.getCommunicationDevice().getId() != headset.getId()) {
+                    boolean ok = mAudioManager.setCommunicationDevice(headset);
+                    Log.i(TAG, "Route audio to " + headset.getProductName() + ": " + ok);
+                }
+            } else if (!mHost.isBluetoothScoOn()) {
+                Log.i(TAG, "Enabling Bluetooth SCO audio");
+                mHost.startBluetoothSco();
+                //noinspection deprecation
+                mAudioManager.setBluetoothScoOn(true);
+            }
+            mRoutedToHeadset = true;
         } catch (RuntimeException e) {
             Log.w(TAG, "Could not enable Bluetooth audio", e);
+        }
+    }
+
+    private void stopHeadsetRouting() {
+        if (!mRoutedToHeadset) return;
+        mRoutedToHeadset = false;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                mAudioManager.clearCommunicationDevice();
+            }
+            mAudioManager.setMode(AudioManager.MODE_NORMAL);
+        } catch (RuntimeException e) {
+            Log.w(TAG, e);
         }
     }
 
@@ -243,7 +291,7 @@ public class BluetoothPttController implements BlePttClient.Listener {
                 @Override
                 public void onAudioDevicesAdded(AudioDeviceInfo[] added) {
                     for (AudioDeviceInfo d : added) {
-                        if (d.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) {
+                        if (isHeadsetType(d.getType())) {
                             // Give the headset a moment to finish connecting.
                             mHandler.postDelayed(BluetoothPttController.this::maybeStartSco, 1500);
                             return;
@@ -257,6 +305,7 @@ public class BluetoothPttController implements BlePttClient.Listener {
     }
 
     private void releaseAutoSco() {
+        stopHeadsetRouting();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && mAudioDeviceCallback != null) {
             mAudioManager.unregisterAudioDeviceCallback((AudioDeviceCallback) mAudioDeviceCallback);
         }

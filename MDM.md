@@ -107,16 +107,21 @@ devices are known to use:
 | Bluetooth LE | char `FFE1`, `01` down / `00` up | PTT-Z01, Pryme BT-PTT-Z, other HM-10 style buttons |
 | Bluetooth LE or classic SPP | ASCII `+PTT=P` / `+PTT=R` | Inrico mics |
 | HFP vendor event | `+XEVENT: TALK,1` / `TALK,0` (company id 85) | Inrico mics |
-| Learned | whatever *Learn PTT button* recorded | anything else, e.g. BS-22 |
+| Bluetooth LE | char `00001102-d102-11e1-9b23-00025b00a5a5` (Qualcomm GAIA), `100a01011010` down / `100a01011011` up | BTECH BS-22 |
+| Learned | whatever *Learn PTT button* recorded | anything else |
 
 BLE devices need no pairing: the app scans for them by name (Android 12+
 asks for the "Nearby devices" permission). Classic SPP and HFP events need
-the mic paired in Android's Bluetooth settings. For the mic's
-**speaker and microphone** to be used, pair it in Android's Bluetooth
-settings and turn on `bt_auto_sco`.
+the mic paired in Android's Bluetooth settings.
 
-If PTT does nothing (likely for the BS-22, whose protocol isn't public),
-use *Learn PTT button*: turn the mic on, press, hold and release PTT, and
+For the mic's **speaker and microphone** to be used, pair it in Android's
+Bluetooth settings (with *Phone calls* allowed) and turn on `bt_auto_sco`
+(*Use Bluetooth headset audio*). The app then uses voice-call audio and
+selects the mic as the communication device while connected. If no
+Bluetooth headset audio device is available, it shows a message instead of
+silently using the phone.
+
+If PTT does nothing, use *Learn PTT button*: turn the mic on, press, hold and release PTT, and
 tap *Save*. The dialog also shows a raw log with built-in matches marked.
 To roll a learned pattern out to many devices, push the same
 `ble_ptt_characteristic`, `ble_ptt_press_value` and `ble_ptt_release_value`

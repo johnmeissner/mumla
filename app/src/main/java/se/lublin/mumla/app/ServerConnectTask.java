@@ -61,6 +61,14 @@ public class ServerConnectTask extends AsyncTask<Server, Void, Intent> {
         int audioStream = mSettings.isHandsetMode() ?
                 AudioManager.STREAM_VOICE_CALL : AudioManager.STREAM_MUSIC;
 
+        // Fork: Bluetooth headset/speaker-mic audio only follows the "communication" route, which
+        // applies to voice-communication capture and voice-call playback.
+        if (androidx.preference.PreferenceManager.getDefaultSharedPreferences(mContext)
+                .getBoolean(se.lublin.mumla.bluetooth.BluetoothPttController.PREF_AUTO_SCO, false)) {
+            audioSource = MediaRecorder.AudioSource.VOICE_COMMUNICATION;
+            audioStream = AudioManager.STREAM_VOICE_CALL;
+        }
+
         Intent connectIntent = new Intent(mContext, MumlaService.class);
         connectIntent.putExtra(HumlaService.EXTRAS_SERVER, server);
         connectIntent.putExtra(HumlaService.EXTRAS_CLIENT_NAME, mContext.getString(R.string.app_name)+" "+ BuildConfig.VERSION_NAME);
