@@ -80,16 +80,19 @@ jobs:
             export MUMLA_KEYSTORE_PASSWORD="$SIGNING_KEYSTORE_PASSWORD"
             export MUMLA_KEY_ALIAS="$SIGNING_KEY_ALIAS"
             export MUMLA_KEY_PASSWORD="$SIGNING_KEY_PASSWORD"
-            ./gradlew --console=plain assembleFossRelease
+            # Both editions: user (me.radiomesh.mumla) and mdm (me.radiomesh.mumla.mdm)
+            ./gradlew --console=plain assembleUserFossRelease assembleMdmFossRelease
             rm -f "$RUNNER_TEMP/release.keystore"
           else
             echo "::warning::No SIGNING_KEYSTORE_BASE64 secret: building a debug APK with a throwaway key. It cannot be installed as an update over APKs from other runs."
-            ./gradlew --console=plain assembleFossDebug
+            ./gradlew --console=plain assembleUserFossDebug assembleMdmFossDebug
           fi
 
       - name: Verify native libraries are packaged
         run: |
-          for apk in app/build/outputs/apk/foss/*/*.apk; do
+          n=0
+          for apk in app/build/outputs/apk/*/*/*.apk; do
+            n=$((n+1))
             for lib in libjnicelt7.so libjnicelt11.so libjniopus.so libjnispeex.so; do
               for abi in arm64-v8a armeabi-v7a; do
                 jar tf "$apk" | grep -q "^lib/$abi/$lib$" \
@@ -98,9 +101,11 @@ jobs:
             done
             echo "$apk: native libraries present"
           done
+          [ "$n" -ge 2 ] || { echo "::error::expected APKs for both editions, found $n"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         with:
           name: mumla-apk
-          path: app/build/outputs/apk/foss/*/*.apk
+          # keeps <variant>/<buildType>/ dirs, e.g. userFoss/release/…, mdmFoss/release/…
+          path: app/build/outputs/apk/*/*/*.apk
           if-no-files-found: error

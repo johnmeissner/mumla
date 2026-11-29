@@ -200,9 +200,18 @@ works.
   server passwords (in the app's private SQLite DB). Managed
   configuration values themselves are held by the OS and are only
   readable by the app.
-* Managed configuration is per package name. This fork's application ID
-  is **`me.radiomesh.mumla`** (`.donation` / `.beta` suffixes for those
-  flavors), so target that in your MDM. It installs side-by-side with
+* Managed configuration is per package name. Each release has **two
+  apps** that install side by side, so the MDM can hold a separate
+  configuration for each:
+
+  | Release file | App ID | App name |
+  |---|---|---|
+  | `radio-user-<version>-release.apk` | `me.radiomesh.mumla` | Radio (User) |
+  | `radio-mdm-<version>-release.apk` | `me.radiomesh.mumla.mdm` | Radio (Managed) |
+
+  (Android app IDs can't contain `-`, hence `.mdm`.) The code is
+  identical; only the ID and name differ. Build them locally with
+  `./gradlew assembleUserFossRelease assembleMdmFossRelease`. It installs side-by-side with
   upstream Mumla and does not receive its updates or data. The Java
   package/`namespace` stays `se.lublin.mumla` to keep upstream merges easy.
 

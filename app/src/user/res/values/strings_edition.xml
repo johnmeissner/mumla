@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fork: app name for the "user" edition (overrides main/flavor app_name). -->
+<resources>
+    <string name="app_name" translatable="false">Radio (User)</string>
+</resources>

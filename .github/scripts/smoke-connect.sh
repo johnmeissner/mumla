@@ -1,12 +1,18 @@
 #!/bin/bash
 # Emulator smoke test: install the APK, connect to a local Mumble server, report crashes.
 set -u
-APK=$(find apk -name '*.apk' | head -1)
+APK=$(find apk -path '*userFoss*' -name '*.apk' | head -1)
 PKG=me.radiomesh.mumla
 OUT=smoke-out
 mkdir -p "$OUT"
 echo "APK: $APK"
 adb install -r -g "$APK" || exit 1
+# Both editions must install side by side (distinct app IDs and provider authorities).
+MDM_APK=$(find apk -path '*mdmFoss*' -name '*.apk' | head -1)
+echo "MDM APK: $MDM_APK"
+adb install -r -g "$MDM_APK" || { echo "### Managed edition failed to install alongside user edition" >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"; exit 1; }
+adb shell pm list packages | grep radiomesh
+adb shell dumpsys package me.radiomesh.mumla.mdm | grep -m1 "versionName"
 adb shell pm grant $PKG android.permission.RECORD_AUDIO 2>/dev/null
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
 adb logcat -c

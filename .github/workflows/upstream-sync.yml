@@ -100,10 +100,20 @@ jobs:
             exit 0
           fi
           mkdir out
+          # apk/<variant>/<buildType>/*.apk, variant userFoss | mdmFoss
           for f in $(find apk -name '*.apk'); do
-            cp "$f" "out/me.radiomesh.mumla-$VERSION-$(basename "$f" .apk | sed 's/^mumla-//').apk"
+            variant=$(basename "$(dirname "$(dirname "$f")")")
+            buildtype=$(basename "$(dirname "$f")")
+            case "$variant" in
+              user*) edition=user ;;   # me.radiomesh.mumla      "Radio (User)"
+              mdm*)  edition=mdm ;;    # me.radiomesh.mumla.mdm  "Radio (Managed)"
+              *) echo "::error::unexpected variant $variant"; exit 1 ;;
+            esac
+            cp "$f" "out/radio-$edition-$VERSION-$buildtype.apk"
           done
+          ls -l out
+          [ "$(ls out | wc -l)" -ge 2 ] || { echo "::error::expected 2 APKs"; exit 1; }
           gh release create "$tag" out/*.apk -R "$GITHUB_REPOSITORY" --target "$SHA" \
             --title "Mumla (radiomesh) $VERSION" \
-            --notes "Automatic monthly build after merging upstream quite/mumla. Commit $SHA."
+            --notes "$(printf 'Automatic build after merging upstream quite/mumla. Commit %s.\n\n- **radio-user-…apk**: app ID `me.radiomesh.mumla`, name *Radio (User)*\n- **radio-mdm-…apk**: app ID `me.radiomesh.mumla.mdm`, name *Radio (Managed)*\n\nBoth can be installed side by side; each gets its own MDM managed configuration.' "$SHA")"
           echo "Published release $tag" >> "$GITHUB_STEP_SUMMARY"
