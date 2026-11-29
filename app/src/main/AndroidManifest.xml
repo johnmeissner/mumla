@@ -50,6 +50,10 @@
         android:theme="@style/Theme.Mumla"
         android:requestLegacyExternalStorage="true"
         android:localeConfig="@xml/local_config">
+
+        <meta-data
+            android:name="android.content.APP_RESTRICTIONS"
+            android:resource="@xml/app_restrictions" />
         <!-- requestLegacyExternalStorage still true: we keep using old code if Android < 30 -->
 
         <activity

@@ -40,6 +40,7 @@ import se.lublin.humla.model.Server;
 import se.lublin.mumla.R;
 import se.lublin.mumla.db.DatabaseProvider;
 import se.lublin.mumla.db.PublicServer;
+import se.lublin.mumla.managed.ManagedConfig;
 
 /**
  * Displays a list of servers, and allows the user to connect and edit them.
@@ -87,6 +88,12 @@ public class FavouriteServerListFragment extends Fragment implements OnItemClick
     public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
         super.onCreateOptionsMenu(menu, inflater);
         inflater.inflate(R.menu.fragment_server_list, menu);
+        if (!ManagedConfig.allowUserServers(requireContext())) {
+            MenuItem add = menu.findItem(R.id.menu_add_server_item);
+            MenuItem quick = menu.findItem(R.id.menu_quick_connect);
+            if (add != null) add.setVisible(false);
+            if (quick != null) quick.setVisible(false);
+        }
     }
 
     @Override
@@ -115,6 +122,11 @@ public class FavouriteServerListFragment extends Fragment implements OnItemClick
     }
 
     public void editServer(Server server) {
+        if (!ManagedConfig.isEditable(requireContext(), server)) {
+            android.widget.Toast.makeText(requireContext(), R.string.mdm_managed_server_locked,
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
         ServerEditFragment.createServerEditDialog(getActivity(), server, ServerEditFragment.Action.EDIT_ACTION, false)
                 .show(getFragmentManager(), "serverInfo");
     }
@@ -132,6 +144,11 @@ public class FavouriteServerListFragment extends Fragment implements OnItemClick
     }
 
     public void deleteServer(final Server server) {
+        if (!ManagedConfig.isEditable(requireContext(), server)) {
+            android.widget.Toast.makeText(requireContext(), R.string.mdm_managed_server_locked,
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
         new MaterialAlertDialogBuilder(requireContext())
                 .setMessage(R.string.confirm_delete_server)
                 .setPositiveButton(R.string.delete, (dialog, which) -> {
@@ -152,7 +169,7 @@ public class FavouriteServerListFragment extends Fragment implements OnItemClick
 
     public List<Server> getServers() {
         List<Server> servers = mDatabaseProvider.getDatabase().getServers();
-        return servers;
+        return ManagedConfig.filterVisible(requireContext(), servers);
     }
 
     @Override

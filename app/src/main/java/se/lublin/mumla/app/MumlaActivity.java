@@ -98,6 +98,7 @@ import se.lublin.mumla.db.DatabaseProvider;
 import se.lublin.mumla.db.MumlaDatabase;
 import se.lublin.mumla.db.MumlaSQLiteDatabase;
 import se.lublin.mumla.db.PublicServer;
+import se.lublin.mumla.managed.ManagedConfig;
 import se.lublin.mumla.preference.MumlaCertificateGenerateTask;
 import se.lublin.mumla.preference.SettingsActivity;
 import se.lublin.mumla.servers.FavouriteServerListFragment;
@@ -122,6 +123,28 @@ public class MumlaActivity extends AppCompatActivity implements ListView.OnItemC
 
     private IMumlaService mService;
     private MumlaDatabase mDatabase;
+
+    /** Re-applies MDM managed configuration when the EMM pushes a new policy. */
+    private final android.content.BroadcastReceiver mRestrictionsReceiver =
+            new android.content.BroadcastReceiver() {
+        @Override
+        public void onReceive(android.content.Context context, Intent intent) {
+            applyManagedConfig();
+        }
+    };
+
+    private void applyManagedConfig() {
+        try {
+            ManagedConfig.sync(this, mDatabase);
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Failed to apply managed configuration", e);
+        }
+        Fragment f = getSupportFragmentManager().findFragmentById(R.id.content_frame);
+        if (f instanceof FavouriteServerListFragment && f.isResumed()) {
+            ((FavouriteServerListFragment) f).updateServers();
+        }
+        invalidateOptionsMenu();
+    }
     private Settings mSettings;
 
     private ActionBarDrawerToggle mDrawerToggle;
@@ -297,6 +320,7 @@ public class MumlaActivity extends AppCompatActivity implements ListView.OnItemC
 
         mDatabase = new MumlaSQLiteDatabase(this); // TODO add support for cloud storage
         mDatabase.open();
+        ManagedConfig.sync(this, mDatabase);
 
         mDrawerLayout = findViewById(R.id.drawer_layout);
         ListView mDrawerList = findViewById(R.id.left_drawer);
@@ -398,6 +422,12 @@ public class MumlaActivity extends AppCompatActivity implements ListView.OnItemC
     @Override
     protected void onResume() {
         super.onResume();
+        // Restrictions may have changed while we were in the background; the broadcast is only
+        // delivered while we are registered for it.
+        applyManagedConfig();
+        androidx.core.content.ContextCompat.registerReceiver(this, mRestrictionsReceiver,
+                new android.content.IntentFilter(Intent.ACTION_APPLICATION_RESTRICTIONS_CHANGED),
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
         Intent connectIntent = new Intent(this, MumlaService.class);
         bindService(connectIntent, mConnection, 0);
     }
@@ -405,6 +435,10 @@ public class MumlaActivity extends AppCompatActivity implements ListView.OnItemC
     @Override
     protected void onPause() {
         super.onPause();
+        try {
+            unregisterReceiver(mRestrictionsReceiver);
+        } catch (IllegalArgumentException ignored) {
+        }
         if (mErrorDialog != null)
             mErrorDialog.dismiss();
         if (mConnectingDialog != null)
@@ -556,6 +590,13 @@ public class MumlaActivity extends AppCompatActivity implements ListView.OnItemC
     }
 
     public void connectToServer(final Server server) {
+        if (!ManagedConfig.allowUserServers(this)
+                && (server == null || !ManagedConfig.isManagedServer(this, server.getId()))) {
+            // Policy only allows organisation-provided servers (blocks public list, quick
+            // connect and mumble:// links to other servers).
+            Toast.makeText(this, R.string.mdm_managed_server_locked, Toast.LENGTH_LONG).show();
+            return;
+        }
         mServerPendingPerm = server;
         connectToServerWithPerm();
     }

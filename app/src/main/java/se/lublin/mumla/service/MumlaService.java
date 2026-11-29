@@ -53,6 +53,9 @@ import se.lublin.humla.util.HumlaException;
 import se.lublin.humla.util.HumlaObserver;
 import se.lublin.mumla.R;
 import se.lublin.mumla.Settings;
+import se.lublin.mumla.db.MumlaDatabase;
+import se.lublin.mumla.db.MumlaSQLiteDatabase;
+import se.lublin.mumla.managed.ManagedConfig;
 import se.lublin.mumla.service.ipc.TalkBroadcastReceiver;
 import se.lublin.mumla.util.HtmlUtils;
 
@@ -142,6 +145,7 @@ public class MumlaService extends HumlaService implements
                 mNotification.setActionsShown(true);
                 mNotification.show();
             }
+            applyManagedChannels();
         }
 
         @Override
@@ -287,6 +291,21 @@ public class MumlaService extends HumlaService implements
             }
         }
     };
+
+    /** Pins MDM-configured channels and joins the managed default channel, if any. */
+    private void applyManagedChannels() {
+        MumlaDatabase db = null;
+        try {
+            db = new MumlaSQLiteDatabase(this);
+            ManagedConfig.applyOnConnected(this, getTargetServer(), HumlaSession(), db);
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to apply managed channels", e);
+        } finally {
+            if (db != null) {
+                db.close();
+            }
+        }
+    }
 
     @Override
     public void onCreate() {

@@ -24,6 +24,7 @@ import java.util.List;
 
 import se.lublin.humla.model.Server;
 import se.lublin.mumla.R;
+import se.lublin.mumla.managed.ManagedConfig;
 
 /**
  * Created by andrew on 11/05/14.
@@ -40,6 +41,16 @@ public class FavouriteServerAdapter extends ServerAdapter<Server> {
     @Override
     public int getPopupMenuResource() {
         return R.menu.popup_favourite_server;
+    }
+
+    @Override
+    public void onPreparePopupMenu(Server server, android.view.Menu menu) {
+        if (!ManagedConfig.isEditable(getContext(), server)) {
+            // Server is provided by MDM policy and locked: hide edit/delete. Sharing only
+            // exposes host and port, so it stays available.
+            menu.findItem(R.id.menu_server_edit).setVisible(false);
+            menu.findItem(R.id.menu_server_delete).setVisible(false);
+        }
     }
 
     @Override

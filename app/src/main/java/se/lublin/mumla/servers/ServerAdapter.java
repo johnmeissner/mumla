@@ -133,6 +133,7 @@ public abstract class ServerAdapter<E extends Server> extends ArrayAdapter<E> {
     private void onServerOptionsClick(final Server server, View optionsButton) {
         PopupMenu popupMenu = new PopupMenu(getContext(), optionsButton);
         popupMenu.inflate(getPopupMenuResource());
+        onPreparePopupMenu(server, popupMenu.getMenu());
         popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
             @Override
             public boolean onMenuItemClick(MenuItem menuItem) {
@@ -140,6 +141,10 @@ public abstract class ServerAdapter<E extends Server> extends ArrayAdapter<E> {
             }
         });
         popupMenu.show();
+    }
+
+    /** Hook for subclasses to hide or disable items before the popup is shown. */
+    public void onPreparePopupMenu(Server server, android.view.Menu menu) {
     }
 
     public abstract int getPopupMenuResource();

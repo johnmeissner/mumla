@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android Enterprise managed configuration schema for Mumla.
+  EMM/MDM consoles (Intune, Workspace ONE, Google Admin, Headwind, etc.) read this to build
+  their policy UI. See MDM.md in the repository root for examples.
+-->
+<restrictions xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <restriction
+        android:key="managed_servers"
+        android:restrictionType="bundle_array"
+        android:title="@string/mdm_servers_title"
+        android:description="@string/mdm_servers_desc">
+
+        <restriction
+            android:key="managed_server"
+            android:restrictionType="bundle"
+            android:title="@string/mdm_server_title">
+
+            <restriction
+                android:key="key"
+                android:restrictionType="string"
+                android:title="@string/mdm_server_key_title"
+                android:description="@string/mdm_server_key_desc" />
+            <restriction
+                android:key="name"
+                android:restrictionType="string"
+                android:title="@string/mdm_server_name_title" />
+            <restriction
+                android:key="host"
+                android:restrictionType="string"
+                android:title="@string/mdm_server_host_title" />
+            <restriction
+                android:key="port"
+                android:restrictionType="integer"
+                android:defaultValue="64738"
+                android:title="@string/mdm_server_port_title" />
+            <restriction
+                android:key="username"
+                android:restrictionType="string"
+                android:title="@string/mdm_server_username_title"
+                android:description="@string/mdm_server_username_desc" />
+            <restriction
+                android:key="password"
+                android:restrictionType="string"
+                android:title="@string/mdm_server_password_title"
+                android:description="@string/mdm_server_password_desc" />
+            <restriction
+                android:key="pinned_channels"
+                android:restrictionType="string"
+                android:title="@string/mdm_server_pinned_title"
+                android:description="@string/mdm_server_pinned_desc" />
+            <restriction
+                android:key="default_channel"
+                android:restrictionType="string"
+                android:title="@string/mdm_server_default_channel_title"
+                android:description="@string/mdm_server_default_channel_desc" />
+        </restriction>
+    </restriction>
+
+    <restriction
+        android:key="lock_managed_servers"
+        android:restrictionType="bool"
+        android:defaultValue="true"
+        android:title="@string/mdm_lock_title"
+        android:description="@string/mdm_lock_desc" />
+
+    <restriction
+        android:key="allow_user_servers"
+        android:restrictionType="bool"
+        android:defaultValue="true"
+        android:title="@string/mdm_allow_user_title"
+        android:description="@string/mdm_allow_user_desc" />
+</restrictions>

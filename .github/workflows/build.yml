@@ -1,0 +1,39 @@
+name: Build APK
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    # Same SDK+NDK image upstream uses in .gitlab-ci.yml
+    container: docker.io/quite/android-sdk-ndk:10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: .gradle
+          key: gradle-${{ hashFiles('**/*.gradle', 'gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Build humla-spongycastle
+        run: |
+          export GRADLE_USER_HOME=$GITHUB_WORKSPACE/.gradle
+          chmod +x ./gradlew
+          cd libraries/humla/libs/humla-spongycastle
+          ../../gradlew jar
+
+      - name: Assemble debug APK
+        run: |
+          export GRADLE_USER_HOME=$GITHUB_WORKSPACE/.gradle
+          ./gradlew --console=plain assembleFossDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mumla-foss-debug
+          path: app/build/outputs/apk/foss/debug/*.apk
