@@ -55,6 +55,12 @@
                 android:restrictionType="string"
                 android:title="@string/mdm_server_default_channel_title"
                 android:description="@string/mdm_server_default_channel_desc" />
+            <restriction
+                android:key="auto_connect"
+                android:restrictionType="bool"
+                android:defaultValue="false"
+                android:title="@string/mdm_server_auto_connect_title"
+                android:description="@string/mdm_server_auto_connect_desc" />
         </restriction>
     </restriction>
 

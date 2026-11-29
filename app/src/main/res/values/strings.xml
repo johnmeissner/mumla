@@ -256,6 +256,8 @@
     <string name="mdm_server_pinned_desc">Channel names or paths (e.g. Radio/Trunk), separated by ; or new lines. Pinned automatically on connect.</string>
     <string name="mdm_server_default_channel_title">Default channel</string>
     <string name="mdm_server_default_channel_desc">Channel name or path to join automatically after connecting.</string>
+    <string name="mdm_server_auto_connect_title">Connect automatically</string>
+    <string name="mdm_server_auto_connect_desc">Connect to this server when the app starts, then join the default channel. If several servers have this on, the first one is used.</string>
     <string name="mdm_lock_title">Lock managed servers</string>
     <string name="mdm_lock_desc">Prevent users from editing or deleting servers provided by the organisation.</string>
     <string name="mdm_allow_user_title">Allow user servers</string>

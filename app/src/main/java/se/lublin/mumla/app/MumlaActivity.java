@@ -79,6 +79,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import info.guardianproject.netcipher.proxy.OrbotHelper;
+import se.lublin.humla.HumlaService;
 import se.lublin.humla.IHumlaService;
 import se.lublin.humla.IHumlaSession;
 import se.lublin.humla.model.Server;
@@ -132,6 +133,30 @@ public class MumlaActivity extends AppCompatActivity implements ListView.OnItemC
             applyManagedConfig();
         }
     };
+
+    /** Set on real app startup; consumed by {@link #maybeManagedAutoConnect()}. */
+    private boolean mPendingManagedAutoConnect = false;
+
+    /**
+     * Connects to the MDM server marked auto_connect, once per app launch, unless the service is
+     * already connected/connecting (e.g. activity relaunched while the service kept running).
+     * The managed default_channel is then joined by MumlaService once synchronized.
+     */
+    private void maybeManagedAutoConnect() {
+        if (!mPendingManagedAutoConnect || isFinishing()) {
+            return;
+        }
+        mPendingManagedAutoConnect = false;
+        if (mService != null
+                && mService.getConnectionState() != HumlaService.ConnectionState.DISCONNECTED) {
+            return;
+        }
+        Server server = ManagedConfig.getAutoConnectServer(this, mDatabase);
+        if (server != null) {
+            Log.i(TAG, "Auto-connecting to managed server " + server.getName());
+            connectToServer(server);
+        }
+    }
 
     private void applyManagedConfig() {
         try {
@@ -410,6 +435,9 @@ public class MumlaActivity extends AppCompatActivity implements ListView.OnItemC
             } else {
                 new StartupAction().execute(this);
             }
+            // Don't auto-connect over an explicit mumble:// link the user opened.
+            mPendingManagedAutoConnect = getIntent() == null
+                    || !Intent.ACTION_VIEW.equals(getIntent().getAction());
         }
     }
 
@@ -430,6 +458,11 @@ public class MumlaActivity extends AppCompatActivity implements ListView.OnItemC
                 androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
         Intent connectIntent = new Intent(this, MumlaService.class);
         bindService(connectIntent, mConnection, 0);
+        if (mPendingManagedAutoConnect) {
+            // bindService(flags=0) only calls back if the service is already running, so give an
+            // existing service a moment to bind before deciding whether to connect.
+            getWindow().getDecorView().postDelayed(this::maybeManagedAutoConnect, 750);
+        }
     }
 
     @Override

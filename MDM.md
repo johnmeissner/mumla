@@ -28,7 +28,8 @@ Each `managed_servers` entry (`managed_server` bundle):
 | `username` | string | Optional. If empty, a new entry uses the user's default username, and an existing entry keeps the username the user set. |
 | `password` | string | Server password, stored with the favourite and sent on connect. |
 | `pinned_channels` | string | Channel names or paths separated by `;` or new lines, e.g. `Radio;Trunk;All Call` or `Sites/De Pere`. Pinned automatically each time you connect. |
-| `default_channel` | string | Channel name or path to join right after connecting. |
+| `default_channel` | string | Channel name or path to join right after connecting (also after an automatic reconnect). |
+| `auto_connect` | bool | Default `false`. Connect to this server when the app starts, then join `default_channel`. If several entries set it, the first one wins. |
 
 ### Behaviour
 
@@ -39,6 +40,10 @@ Each `managed_servers` entry (`managed_server` bundle):
   device. Favourites the user created are never touched.
 * The MDM wins: if the server is unlocked and a user edits it, the next
   sync puts the policy values back.
+* Auto-connect happens once per app launch (not on screen rotation or when
+  returning to the app), and is skipped if Mumla is already connected or
+  reconnecting, or if the app was opened from a `mumble://` link. The
+  first time, Android will still ask the user for microphone permission.
 * Channel lookup is case-insensitive. A path is resolved from the root
   channel (a leading `/` or the root's own name is fine). A single name
   that isn't a direct child of root is searched for anywhere in the tree.
@@ -57,7 +62,8 @@ Each `managed_servers` entry (`managed_server` bundle):
       "port": 64738,
       "password": "s3cret",
       "pinned_channels": "Local;Radio;Trunk;All Call;Crivitz;De Pere",
-      "default_channel": "Local"
+      "default_channel": "Local",
+      "auto_connect": true
     }
   ],
   "lock_managed_servers": true,

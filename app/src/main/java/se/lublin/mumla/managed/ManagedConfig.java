@@ -72,6 +72,7 @@ public final class ManagedConfig {
     public static final String KEY_SERVER_PASSWORD = "password";
     public static final String KEY_SERVER_PINNED_CHANNELS = "pinned_channels";
     public static final String KEY_SERVER_DEFAULT_CHANNEL = "default_channel";
+    public static final String KEY_SERVER_AUTO_CONNECT = "auto_connect";
     public static final String KEY_LOCK_MANAGED = "lock_managed_servers";
     public static final String KEY_ALLOW_USER_SERVERS = "allow_user_servers";
 
@@ -82,6 +83,7 @@ public final class ManagedConfig {
     private static final String PREF_SERVER_MAP = "server_map"; // {mdmKey: serverId}
     private static final String PREF_CHANNELS = "channels";     // {serverId: {pinned:[..], join:".."}}
     private static final String PREF_APPLIED_PINS = "applied_pins"; // {serverId: [channelId,..]}
+    private static final String PREF_AUTO_CONNECT_ID = "auto_connect_id";
 
     private ManagedConfig() {
     }
@@ -96,9 +98,11 @@ public final class ManagedConfig {
         public final String password;
         public final List<String> pinnedChannels;
         public final String defaultChannel;
+        public final boolean autoConnect;
 
         ManagedServer(String key, String name, String host, int port, String username,
-                      String password, List<String> pinnedChannels, String defaultChannel) {
+                      String password, List<String> pinnedChannels, String defaultChannel,
+                      boolean autoConnect) {
             this.key = key;
             this.name = name;
             this.host = host;
@@ -107,6 +111,7 @@ public final class ManagedConfig {
             this.password = password;
             this.pinnedChannels = pinnedChannels;
             this.defaultChannel = defaultChannel;
+            this.autoConnect = autoConnect;
         }
     }
 
@@ -189,7 +194,8 @@ public final class ManagedConfig {
                     trim(b.getString(KEY_SERVER_USERNAME)),
                     TextUtils.isEmpty(password) ? null : password,
                     splitChannels(b.getString(KEY_SERVER_PINNED_CHANNELS)),
-                    trim(b.getString(KEY_SERVER_DEFAULT_CHANNEL))));
+                    trim(b.getString(KEY_SERVER_DEFAULT_CHANNEL)),
+                    b.getBoolean(KEY_SERVER_AUTO_CONNECT, false)));
         }
         return result;
     }
@@ -210,6 +216,7 @@ public final class ManagedConfig {
         Map<String, Long> newMap = new LinkedHashMap<>();
         JSONObject channels = new JSONObject();
         String defaultUsername = Settings.getInstance(context).getDefaultUsername();
+        long autoConnectId = -1;
 
         for (ManagedServer m : managed) {
             Long id = map.get(m.key);
@@ -238,6 +245,9 @@ public final class ManagedConfig {
                 }
             }
             newMap.put(m.key, server.getId());
+            if (m.autoConnect && autoConnectId == -1) {
+                autoConnectId = server.getId(); // first auto_connect entry wins
+            }
             try {
                 JSONObject c = new JSONObject();
                 c.put("pinned", new JSONArray(m.pinnedChannels));
@@ -272,7 +282,25 @@ public final class ManagedConfig {
         prefs(context).edit()
                 .putString(PREF_SERVER_MAP, mapJson.toString())
                 .putString(PREF_CHANNELS, channels.toString())
+                .putLong(PREF_AUTO_CONNECT_ID, autoConnectId)
                 .apply();
+    }
+
+    /**
+     * Returns the managed favourite marked auto_connect (first one in the policy), or null.
+     * Call after {@link #sync}.
+     */
+    public static Server getAutoConnectServer(Context context, MumlaDatabase db) {
+        long id = prefs(context).getLong(PREF_AUTO_CONNECT_ID, -1);
+        if (id < 0 || !isManagedServer(context, id)) {
+            return null;
+        }
+        for (Server s : db.getServers()) {
+            if (s.getId() == id) {
+                return s;
+            }
+        }
+        return null;
     }
 
     /** Filters the favourites list according to {@link #KEY_ALLOW_USER_SERVERS}. */
