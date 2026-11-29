@@ -8,6 +8,8 @@ on:
   schedule:
     - cron: '17 9 1 * *'   # 09:17 UTC on the 1st of every month
   workflow_dispatch:
+  push:
+    branches: [ci-test]
 
 permissions:
   contents: write
@@ -94,7 +96,7 @@ jobs:
           SHA: ${{ needs.sync.outputs.sha }}
         run: |
           set -e
-          tag="radiomesh-$VERSION"
+          tag="ci-test-$VERSION"
           if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release $tag already exists (no new commits); nothing to publish." >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -104,6 +106,6 @@ jobs:
             cp "$f" "out/me.radiomesh.mumla-$VERSION-$(basename "$f" .apk | sed 's/^mumla-//').apk"
           done
           gh release create "$tag" out/*.apk -R "$GITHUB_REPOSITORY" --target "$SHA" \
-            --title "Mumla (radiomesh) $VERSION" \
+            --prerelease --title "CI TEST $VERSION" \
             --notes "Automatic monthly build after merging upstream quite/mumla. Commit $SHA."
           echo "Published release $tag" >> "$GITHUB_STEP_SUMMARY"
