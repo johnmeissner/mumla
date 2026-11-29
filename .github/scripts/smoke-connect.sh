@@ -64,9 +64,17 @@ grep -q "FATAL EXCEPTION" "$OUT/logcat.txt" "$OUT/crash.txt" && exit 1
 if [ "${SKIP_BOOT_TEST:-}" != "1" ]; then
   adb shell am force-stop $PKG
   adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
-  PREFS=/data/data/$PKG/shared_prefs/${PKG}_preferences.xml
-  adb shell "grep -q start_on_boot $PREFS || sed -i 's#</map>#    <boolean name=\"start_on_boot\" value=\"true\" />\n</map>#' $PREFS"
-  adb shell cat $PREFS | grep start_on_boot
+  DIR=/data/data/$PKG/shared_prefs
+  PREFS=$DIR/${PKG}_preferences.xml
+  adb shell ls -la $DIR
+  if adb shell "test -f $PREFS"; then
+    adb shell "sed -i 's#</map>#    <boolean name=\"start_on_boot\" value=\"true\" />\n</map>#' $PREFS"
+  else
+    # No settings saved yet: create the file with the app's owner and SELinux label.
+    adb shell "mkdir -p $DIR && printf '%s\n' \"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\" '<map>' '    <boolean name=\"start_on_boot\" value=\"true\" />' '</map>' > $PREFS"
+    adb shell "chown \$(stat -c %u:%g /data/data/$PKG) $DIR $PREFS && chmod 771 $DIR && chmod 660 $PREFS && restorecon -R $DIR"
+  fi
+  adb shell cat $PREFS
   adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
   adb logcat -c
   adb reboot
@@ -82,7 +90,7 @@ if [ "${SKIP_BOOT_TEST:-}" != "1" ]; then
   {
     echo "### Start at boot"
     echo "App opened after reboot: $ok"
-    grep -E "BootReceiver|FATAL" "$OUT/boot-logcat.txt" | head -10 | sed 's/^/    /'
+    grep -E "RadioBoot|FATAL" "$OUT/boot-logcat.txt" | head -10 | sed 's/^/    /'
   } | tee -a "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
   [ "$ok" = yes ] || exit 1
   grep -q "FATAL EXCEPTION" "$OUT/boot-logcat.txt" && exit 1

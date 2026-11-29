@@ -41,7 +41,7 @@ import se.lublin.mumla.managed.ManagedSettings;
  * activity if it holds "Display over other apps"; without it we post a notification to tap.
  */
 public class BootReceiver extends BroadcastReceiver {
-    private static final String TAG = "BootReceiver";
+    private static final String TAG = "RadioBoot";
     public static final String PREF_START_ON_BOOT = "start_on_boot";
     private static final String CHANNEL_ID = "startup";
     private static final int NOTIFICATION_ID = 4242;
