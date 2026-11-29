@@ -123,9 +123,9 @@
     <string name="offline">Offline</string>
     <string name="clearChat">Clear Chat</string>
     <string name="connected">Connected</string>
-    <string name="mumlaConnected">Mumla connected</string>
-    <string name="mumlaConnecting">Mumla connecting…</string>
-    <string name="mumlaDisconnected">Mumla disconnected</string>
+    <string name="mumlaConnected">Radio connected</string>
+    <string name="mumlaConnecting">Radio connecting…</string>
+    <string name="mumlaDisconnected">Radio disconnected</string>
     <string name="channel">Channel</string>
     <string name="user">User</string>
     <string name="unknown">Unknown</string>
@@ -157,7 +157,7 @@
     <string name="channel_add">Add Channel</string>
     <string name="tts_failed">Could not start TTS</string>
     <string name="mumble_url_parse_failed">Mumble URL is not valid.</string>
-    <string name="first_run_generate_certificate_title">Welcome to Mumla</string>
+    <string name="first_run_generate_certificate_title">Welcome to Radio</string>
     <string name="first_run_generate_certificate">Generating a certificate is highly recommended, and necessary for connection to some servers.</string>
     <string name="generate">Generate</string>
     <string name="invalid_password">Wrong password.</string>
@@ -239,6 +239,33 @@
     <!-- Used only by flavor "foss" -->
     <string name="donate_foss">Donate</string>
 
+    <!-- Bluetooth PTT -->
+    <string name="btSettings">Bluetooth</string>
+    <string name="btAutoSco">Use Bluetooth headset audio</string>
+    <string name="btAutoScoSum">Automatically send microphone and speaker audio through a connected Bluetooth headset or speaker mic</string>
+    <string name="btMediaButtonPtt">Headset button is PTT</string>
+    <string name="btMediaButtonPttSum">Use the play/pause or call button of a Bluetooth or wired headset as push-to-talk, also with the screen off</string>
+    <string name="btMediaButtonMode">Headset button behaviour</string>
+    <string name="btMediaButtonModeHold">Hold to talk</string>
+    <string name="btMediaButtonModeToggle">Press to start / stop</string>
+    <string name="blePtt">Bluetooth LE speaker mic</string>
+    <string name="blePttSum">Connect to a BLE PTT speaker mic such as the BTECH BS-22</string>
+    <string name="blePttName">Speaker mic name</string>
+    <string name="blePttLearn">Learn PTT button</string>
+    <string name="blePttLearnSumNone">Not learned yet. Tap, then press the mic\'s PTT</string>
+    <string name="blePttLearnSumHold">Learned: hold to talk</string>
+    <string name="blePttLearnSumToggle">Learned: press to start / stop</string>
+    <string name="blePttLearnTitle">Learn PTT button</string>
+    <string name="blePttLearnConnecting">Turn the speaker mic on. Connecting…</string>
+    <string name="blePttLearnWait">Connected. Wait a moment, don\'t press anything…</string>
+    <string name="blePttLearnPress">Press and HOLD the PTT button</string>
+    <string name="blePttLearnRelease">Now release the PTT button</string>
+    <string name="blePttLearnDone">Got it. Tap Save.</string>
+    <string name="blePttLearnPressOnly">Only a press was detected. Saving will make each press start/stop talking.</string>
+    <string name="blePttLearnRetry">Retry</string>
+    <string name="blePttLearnSaved">PTT button saved</string>
+    <string name="blePttPermissionDenied">Bluetooth permission is needed for the speaker mic</string>
+
     <!-- MDM / managed configuration -->
     <string name="mdm_servers_title">Managed servers</string>
     <string name="mdm_servers_desc">Servers added to the favourites list, including their passwords.</string>
@@ -269,6 +296,13 @@
     <string name="mdm_desc_talk_key">Android KeyEvent keycode used for push-to-talk, or -1 for none (e.g. 79 = headset hook, 24/25 = volume up/down).</string>
     <string name="mdm_desc_input_bitrate">Opus encoder bitrate in bits per second, 8000–96000.</string>
     <string name="mdm_desc_ptt_button_height">Height of the on-screen push-to-talk button, 150–1000.</string>
+    <string name="mdm_desc_ble_name">Name (or part of it) of the BLE speaker mic, e.g. BS-22.</string>
+    <string name="mdm_ble_char_title">BLE PTT characteristic</string>
+    <string name="mdm_desc_ble_char">UUID of the characteristic that reports PTT, as learned in Settings → Audio → Learn PTT button.</string>
+    <string name="mdm_ble_press_title">BLE PTT press value</string>
+    <string name="mdm_desc_ble_press">Hex value sent when PTT is pressed. A trailing * matches by prefix.</string>
+    <string name="mdm_ble_release_title">BLE PTT release value</string>
+    <string name="mdm_desc_ble_release">Hex value sent when PTT is released. Leave empty if the mic only reports presses (each press then toggles talking).</string>
     <string name="mdm_settings_managed_notice">Some settings are managed by your organisation</string>
     <string name="mdm_managed_server_locked">This server is managed by your organisation</string>
 </resources>

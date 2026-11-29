@@ -307,4 +307,58 @@
         android:title="@string/pttButtonHeight"
         android:description="@string/mdm_desc_ptt_button_height"
         android:defaultValue="150" />
+
+    <!-- Bluetooth PTT (fork) -->
+    <restriction
+        android:key="bt_auto_sco"
+        android:restrictionType="bool"
+        android:title="@string/btAutoSco"
+        android:description="@string/btAutoScoSum"
+        android:defaultValue="false" />
+
+    <restriction
+        android:key="bt_media_button_ptt"
+        android:restrictionType="bool"
+        android:title="@string/btMediaButtonPtt"
+        android:description="@string/btMediaButtonPttSum"
+        android:defaultValue="false" />
+
+    <restriction
+        android:key="bt_media_button_mode"
+        android:restrictionType="choice"
+        android:title="@string/btMediaButtonMode"
+        android:defaultValue="toggle"
+        android:entries="@array/btMediaButtonModeNames"
+        android:entryValues="@array/btMediaButtonModeValues" />
+
+    <restriction
+        android:key="ble_ptt_enabled"
+        android:restrictionType="bool"
+        android:title="@string/blePtt"
+        android:description="@string/blePttSum"
+        android:defaultValue="false" />
+
+    <restriction
+        android:key="ble_ptt_device_name"
+        android:restrictionType="string"
+        android:title="@string/blePttName"
+        android:description="@string/mdm_desc_ble_name" />
+
+    <restriction
+        android:key="ble_ptt_characteristic"
+        android:restrictionType="string"
+        android:title="@string/mdm_ble_char_title"
+        android:description="@string/mdm_desc_ble_char" />
+
+    <restriction
+        android:key="ble_ptt_press_value"
+        android:restrictionType="string"
+        android:title="@string/mdm_ble_press_title"
+        android:description="@string/mdm_desc_ble_press" />
+
+    <restriction
+        android:key="ble_ptt_release_value"
+        android:restrictionType="string"
+        android:title="@string/mdm_ble_release_title"
+        android:description="@string/mdm_desc_ble_release" />
 </restrictions>

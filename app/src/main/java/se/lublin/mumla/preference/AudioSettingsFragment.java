@@ -9,7 +9,10 @@ import android.media.AudioRecord;
 import android.media.audiofx.AcousticEchoCanceler;
 import android.os.Bundle;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.preference.ListPreference;
+import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceScreen;
 
@@ -19,8 +22,74 @@ import java.util.List;
 
 import se.lublin.mumla.R;
 import se.lublin.mumla.Settings;
+import se.lublin.mumla.bluetooth.BlePttClient;
+import se.lublin.mumla.bluetooth.BlePttLearnDialog;
+import se.lublin.mumla.bluetooth.BluetoothPttController;
 
 public class AudioSettingsFragment extends MumlaPreferenceFragment {
+    private Runnable mAfterBluetoothPermission;
+    private final ActivityResultLauncher<String[]> mBluetoothPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+                boolean all = !result.isEmpty() && !result.containsValue(false);
+                if (!all) {
+                    android.widget.Toast.makeText(requireContext(), R.string.blePttPermissionDenied,
+                            android.widget.Toast.LENGTH_LONG).show();
+                }
+                if (mAfterBluetoothPermission != null) {
+                    Runnable r = mAfterBluetoothPermission;
+                    mAfterBluetoothPermission = null;
+                    if (all) r.run();
+                }
+            });
+
+    /** Runs action once BLE permissions are granted (requesting them if needed). */
+    private void withBluetoothPermission(Runnable action) {
+        List<String> missing = new ArrayList<>();
+        for (String p : BlePttClient.requiredPermissions()) {
+            if (androidx.core.content.ContextCompat.checkSelfPermission(requireContext(), p)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                missing.add(p);
+            }
+        }
+        if (missing.isEmpty()) {
+            action.run();
+        } else {
+            mAfterBluetoothPermission = action;
+            mBluetoothPermissionLauncher.launch(missing.toArray(new String[0]));
+        }
+    }
+
+    private void updateLearnSummary() {
+        Preference learn = findPreference("ble_ptt_learn");
+        if (learn == null) return;
+        android.content.SharedPreferences prefs = getPreferenceManager().getSharedPreferences();
+        String press = prefs == null ? "" : prefs.getString(BluetoothPttController.PREF_BLE_PRESS, "");
+        String release = prefs == null ? "" : prefs.getString(BluetoothPttController.PREF_BLE_RELEASE, "");
+        learn.setSummary(press.isEmpty() ? R.string.blePttLearnSumNone
+                : release.isEmpty() ? R.string.blePttLearnSumToggle : R.string.blePttLearnSumHold);
+    }
+
+    private void setUpBluetoothPreferences() {
+        Preference enable = findPreference(BluetoothPttController.PREF_BLE_ENABLED);
+        if (enable != null) {
+            enable.setOnPreferenceChangeListener((p, newValue) -> {
+                if (Boolean.TRUE.equals(newValue)) {
+                    withBluetoothPermission(() -> { });
+                }
+                return true;
+            });
+        }
+        Preference learn = findPreference("ble_ptt_learn");
+        if (learn != null) {
+            learn.setOnPreferenceClickListener(p -> {
+                withBluetoothPermission(() ->
+                        BlePttLearnDialog.show(requireContext(), this::updateLearnSummary));
+                return true;
+            });
+        }
+        updateLearnSummary();
+    }
+
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         setPreferencesFromResource(R.xml.settings_audio, rootKey);
@@ -57,6 +126,7 @@ public class AudioSettingsFragment extends MumlaPreferenceFragment {
         }
 
         updateAudioDependents(getPreferenceScreen(), inputPreference.getValue());
+        setUpBluetoothPreferences();
     }
 
     private void removeListEntry(ListPreference pref, String valueToRemove) {

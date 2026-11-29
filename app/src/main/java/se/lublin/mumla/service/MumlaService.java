@@ -53,6 +53,7 @@ import se.lublin.humla.util.HumlaException;
 import se.lublin.humla.util.HumlaObserver;
 import se.lublin.mumla.R;
 import se.lublin.mumla.Settings;
+import se.lublin.mumla.bluetooth.BluetoothPttController;
 import se.lublin.mumla.db.MumlaDatabase;
 import se.lublin.mumla.db.MumlaSQLiteDatabase;
 import se.lublin.mumla.managed.ManagedConfig;
@@ -118,6 +119,9 @@ public class MumlaService extends HumlaService implements
     };
 
     private BroadcastReceiver mTalkReceiver;
+
+    /** Bluetooth PTT: headset buttons, auto headset audio, BLE speaker mics (BS-22). */
+    private BluetoothPttController mBluetoothPtt;
 
     private HumlaObserver mObserver = new HumlaObserver() {
         @Override
@@ -335,6 +339,41 @@ public class MumlaService extends HumlaService implements
             mTTS = new TextToSpeech(this, mTTSInitListener);
 
         mTalkReceiver = new TalkBroadcastReceiver(this);
+
+        mBluetoothPtt = new BluetoothPttController(this, new BluetoothPttController.Host() {
+            @Override
+            public boolean isSessionConnected() {
+                return isConnectionEstablished();
+            }
+
+            @Override
+            public void pttDown() {
+                onTalkKeyDown();
+            }
+
+            @Override
+            public void pttUp() {
+                onTalkKeyUp();
+            }
+
+            @Override
+            public void pttToggle() {
+                if (isConnectionEstablished()
+                        && Settings.ARRAY_INPUT_METHOD_PTT.equals(mSettings.getInputMethod())) {
+                    setTalkingState(!isTalking());
+                }
+            }
+
+            @Override
+            public boolean isBluetoothScoOn() {
+                return usingBluetoothSco();
+            }
+
+            @Override
+            public void startBluetoothSco() {
+                enableBluetoothSco();
+            }
+        });
     }
 
     @Override
@@ -362,6 +401,7 @@ public class MumlaService extends HumlaService implements
         }
 
         unregisterObserver(mObserver);
+        if (mBluetoothPtt != null) mBluetoothPtt.release();
         if(mTTS != null) mTTS.shutdown();
         mMessageLog = null;
         mMessageNotification.dismiss();
@@ -401,6 +441,7 @@ public class MumlaService extends HumlaService implements
         if (mSettings.isHotCornerEnabled()) {
             mHotCorner.setShown(true);
         }
+        mBluetoothPtt.onConnected();
         // Configure proximity sensor
         if (mSettings.isHandsetMode()) {
             setProximitySensorOn(true);
@@ -419,6 +460,7 @@ public class MumlaService extends HumlaService implements
         mChannelOverlay.hide();
 
         mHotCorner.setShown(false);
+        mBluetoothPtt.onDisconnected();
 
         setProximitySensorOn(false);
 
@@ -434,6 +476,11 @@ public class MumlaService extends HumlaService implements
     public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
         Bundle changedExtras = new Bundle();
         boolean requiresReconnect = false;
+        if (BluetoothPttController.isBluetoothPref(key)
+                && !BluetoothPttController.PREF_BLE_ADDRESS.equals(key)) {
+            mBluetoothPtt.reconfigure();
+            return;
+        }
         switch (key) {
             case Settings.PREF_INPUT_METHOD:
                 /* Convert input method defined in settings to an integer format used by Humla. */

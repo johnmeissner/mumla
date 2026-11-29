@@ -101,6 +101,52 @@
             android:summary="@string/halfDuplexSum"
             app:iconSpaceReserved="false"/>
     </PreferenceCategory>
+
+    <!-- Fork: Bluetooth PTT (headset buttons, auto headset audio, BLE speaker mics like BS-22) -->
+    <PreferenceCategory android:title="@string/btSettings"
+        android:key="bt_settings"
+        app:iconSpaceReserved="false">
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:key="bt_auto_sco"
+            android:title="@string/btAutoSco"
+            android:summary="@string/btAutoScoSum"
+            app:iconSpaceReserved="false"/>
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:key="bt_media_button_ptt"
+            android:title="@string/btMediaButtonPtt"
+            android:summary="@string/btMediaButtonPttSum"
+            app:iconSpaceReserved="false"/>
+        <ListPreference
+            android:defaultValue="toggle"
+            android:dependency="bt_media_button_ptt"
+            android:entries="@array/btMediaButtonModeNames"
+            android:entryValues="@array/btMediaButtonModeValues"
+            android:key="bt_media_button_mode"
+            android:title="@string/btMediaButtonMode"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false"/>
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:key="ble_ptt_enabled"
+            android:title="@string/blePtt"
+            android:summary="@string/blePttSum"
+            app:iconSpaceReserved="false"/>
+        <EditTextPreference
+            android:defaultValue="BS-22"
+            android:dependency="ble_ptt_enabled"
+            android:key="ble_ptt_device_name"
+            android:title="@string/blePttName"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false"/>
+        <Preference
+            android:dependency="ble_ptt_enabled"
+            android:key="ble_ptt_learn"
+            android:persistent="false"
+            android:title="@string/blePttLearn"
+            app:iconSpaceReserved="false"/>
+    </PreferenceCategory>
     <PreferenceCategory android:title="@string/advancedAudio"
         app:iconSpaceReserved="false">
 

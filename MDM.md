@@ -76,12 +76,46 @@ the user can change it again.
 | `language` | choice | `system` or a language tag: `ar ca cs de el en es fi fr hu in it ja nb-NO nl pl pt pt-BR ru sv ta th tr uk zh-CN` (`system`) |
 | `show_user_count` | bool | Show user count per channel (`false`) |
 | `pttButtonHeight` | integer | On-screen PTT button height, 150–1000 (`150`) |
+| **Bluetooth PTT** | | |
+| `bt_auto_sco` | bool | Route audio through a connected Bluetooth headset/speaker mic automatically (`false`) |
+| `bt_media_button_ptt` | bool | Headset play/pause/call button is PTT, also with the screen off (`false`) |
+| `bt_media_button_mode` | choice | `toggle` (press to start/stop) or `hold` (`toggle`) |
+| `ble_ptt_enabled` | bool | Connect to a Bluetooth LE speaker mic such as the BTECH BS-22 (`false`) |
+| `ble_ptt_device_name` | string | Device name to look for, substring match (`BS-22`) |
+| `ble_ptt_characteristic` | string | PTT characteristic UUID (from *Learn PTT button*) |
+| `ble_ptt_press_value` | string | Hex value on press; trailing `*` = prefix match |
+| `ble_ptt_release_value` | string | Hex value on release; empty = each press toggles |
 
 Integers are clamped to their range, and invalid choice values are
 ignored (logged under the `ManagedSettings` tag). The three "channel list"
 appearance options (row height, colorize, color threshold) aren't
 included because current Mumla never reads them. Client certificates
 can't be pushed this way; generate or import them on the device.
+
+## Bluetooth speaker mics (BTECH BS-22)
+
+The BS-22 connects to phones two ways, and the app supports both:
+
+1. **Audio (microphone and speaker):** pair the mic in Android's Bluetooth
+   settings and turn on `bt_auto_sco`. While connected to a server, Radio
+   then routes voice through the mic automatically.
+2. **PTT button:** BTECH doesn't publish the protocol, so the app learns it:
+   * Turn on *Settings → Audio → Bluetooth LE speaker mic*, then tap
+     *Learn PTT button*. Turn the mic on, wait for the prompt, then press,
+     hold and release PTT, and tap *Save*. The dialog shows every
+     notification it receives, so if the BS-22 reports PTT some other way
+     you can see it there.
+   * To roll this out to many devices, learn it once and push the same
+     `ble_ptt_characteristic`, `ble_ptt_press_value` and
+     `ble_ptt_release_value` with `ble_ptt_enabled: true` through MDM. Each
+     device then finds its own mic by name.
+   * If your mic instead sends a headset media button (play/pause) for PTT,
+     use `bt_media_button_ptt` instead.
+
+PTT only transmits when the input method is push-to-talk
+(`audioInputMethod: "ptt"`). On Android 12+ the app asks for the
+"Nearby devices" permission the first time it connects; device-owner MDMs
+can pre-grant `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN`.
 
 ### Behaviour
 

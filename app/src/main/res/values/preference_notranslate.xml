@@ -105,4 +105,12 @@
     <string name="license_apache2">Apache License Version 2.0</string>
     <string name="license_apache2_link">https://www.apache.org/licenses/LICENSE-2.0.html</string>
 
+    <string-array name="btMediaButtonModeNames">
+        <item>@string/btMediaButtonModeToggle</item>
+        <item>@string/btMediaButtonModeHold</item>
+    </string-array>
+    <string-array name="btMediaButtonModeValues" translatable="false">
+        <item>toggle</item>
+        <item>hold</item>
+    </string-array>
 </resources>

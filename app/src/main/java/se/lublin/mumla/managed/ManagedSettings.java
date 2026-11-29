@@ -124,6 +124,15 @@ public final class ManagedSettings {
                 "th", "tr", "uk", "zh-CN");
         bool(Settings.PREF_SHOW_USER_COUNT);
         integer(Settings.PREF_PTT_BUTTON_HEIGHT, 150, 1000);
+        // Bluetooth PTT (fork)
+        bool("bt_auto_sco");
+        bool("bt_media_button_ptt");
+        choice("bt_media_button_mode", "toggle", "hold");
+        bool("ble_ptt_enabled");
+        text("ble_ptt_device_name");
+        text("ble_ptt_characteristic");
+        text("ble_ptt_press_value");
+        text("ble_ptt_release_value");
     }
 
     private ManagedSettings() {

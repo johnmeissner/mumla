@@ -178,6 +178,8 @@ public class MumlaActivity extends AppCompatActivity implements ListView.OnItemC
 
     private static final int PERMISSIONS_REQUEST_RECORD_AUDIO = 1;
     private static final int PERMISSIONS_REQUEST_POST_NOTIFICATIONS = 2;
+    private static final int PERMISSIONS_REQUEST_BLUETOOTH = 3;
+    private boolean mPermBluetoothAsked = false;
     private Server mServerPendingPerm = null;
     private boolean mPermPostNotificationsAsked = false;
 
@@ -655,6 +657,22 @@ public class MumlaActivity extends AppCompatActivity implements ListView.OnItemC
             }
         }
 
+        // Bluetooth LE speaker mic (e.g. BS-22) needs Bluetooth permissions; ask once per launch.
+        if (!mPermBluetoothAsked && PreferenceManager.getDefaultSharedPreferences(this)
+                .getBoolean(se.lublin.mumla.bluetooth.BluetoothPttController.PREF_BLE_ENABLED, false)) {
+            List<String> missing = new ArrayList<>();
+            for (String p : se.lublin.mumla.bluetooth.BlePttClient.requiredPermissions()) {
+                if (ContextCompat.checkSelfPermission(this, p) != PackageManager.PERMISSION_GRANTED) {
+                    missing.add(p);
+                }
+            }
+            if (!missing.isEmpty()) {
+                ActivityCompat.requestPermissions(this, missing.toArray(new String[0]),
+                        PERMISSIONS_REQUEST_BLUETOOTH);
+                return;
+            }
+        }
+
         if (mServerPendingPerm == null) {
             Log.w(TAG, "No pending server after getting permissions");
             return;
@@ -717,6 +735,16 @@ public class MumlaActivity extends AppCompatActivity implements ListView.OnItemC
         }
 
         switch (requestCode) {
+            case PERMISSIONS_REQUEST_BLUETOOTH:
+                mPermBluetoothAsked = true;
+                for (int r : grantResults) {
+                    if (r != PackageManager.PERMISSION_GRANTED) {
+                        Toast.makeText(this, R.string.blePttPermissionDenied, Toast.LENGTH_LONG).show();
+                        break;
+                    }
+                }
+                connectToServerWithPerm(); // continue connecting either way
+                break;
             case PERMISSIONS_REQUEST_RECORD_AUDIO:
                 if (grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                     connectToServerWithPerm();
