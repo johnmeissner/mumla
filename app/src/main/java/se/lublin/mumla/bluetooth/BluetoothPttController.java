@@ -82,6 +82,9 @@ public class BluetoothPttController implements BlePttClient.Listener {
         boolean isBluetoothScoOn();
 
         void startBluetoothSco();
+
+        /** Switch capture/playback to voice-communication/voice-call (needed for headsets). */
+        void setVoiceCallAudio(boolean on);
     }
 
     private final Context mContext;
@@ -96,6 +99,8 @@ public class BluetoothPttController implements BlePttClient.Listener {
     private BroadcastReceiver mVendorReceiver;
     private boolean mBlePressed; // shared pressed state for all external mic paths
     private Object mAudioDeviceCallback; // AudioDeviceCallback, API 23+
+    private BroadcastReceiver mScoStateReceiver;
+    private boolean mVoiceCallAudio;
 
     public BluetoothPttController(Context context, Host host) {
         mContext = context;
@@ -111,6 +116,7 @@ public class BluetoothPttController implements BlePttClient.Listener {
     /** Server session became usable. */
     public void onConnected() {
         mWarnedNoHeadset = false;
+        registerScoStateReceiver();
         updateMediaSession();
         updateBle();
         updateAutoSco();
@@ -119,6 +125,7 @@ public class BluetoothPttController implements BlePttClient.Listener {
 
     /** Server session ended. */
     public void onDisconnected() {
+        unregisterScoStateReceiver();
         releaseMediaSession();
         releaseAutoSco();
         releaseBle();
@@ -134,6 +141,7 @@ public class BluetoothPttController implements BlePttClient.Listener {
     }
 
     public void release() {
+        unregisterScoStateReceiver();
         releaseMediaSession();
         releaseBle();
         releaseAutoSco();
@@ -268,7 +276,78 @@ public class BluetoothPttController implements BlePttClient.Listener {
         }
     }
 
+    /**
+     * Whenever the Bluetooth voice (SCO) link comes up, whether from "Use Bluetooth headset
+     * audio" or the manual Bluetooth toggle, make the app's audio actually use it. Without this
+     * Android 12+ opens the link (audible as a hiss in the headset) but keeps routing the
+     * app's media-stream playback and MIC capture through the phone.
+     */
+    private void registerScoStateReceiver() {
+        if (mScoStateReceiver != null) return;
+        mScoStateReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (isInitialStickyBroadcast()) return; // stale state from before we registered
+                int state = intent.getIntExtra(AudioManager.EXTRA_SCO_AUDIO_STATE,
+                        AudioManager.SCO_AUDIO_STATE_ERROR);
+                if (state == AudioManager.SCO_AUDIO_STATE_CONNECTED) {
+                    onScoConnected();
+                } else if (state == AudioManager.SCO_AUDIO_STATE_DISCONNECTED) {
+                    onScoDisconnected();
+                }
+            }
+        };
+        ContextCompat.registerReceiver(mContext, mScoStateReceiver,
+                new IntentFilter(AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED),
+                ContextCompat.RECEIVER_EXPORTED);
+    }
+
+    private void unregisterScoStateReceiver() {
+        if (mScoStateReceiver != null) {
+            try {
+                mContext.unregisterReceiver(mScoStateReceiver);
+            } catch (IllegalArgumentException ignored) {
+            }
+            mScoStateReceiver = null;
+        }
+        stopHeadsetRouting();
+    }
+
+    private void onScoConnected() {
+        Log.i(TAG, "Bluetooth voice link up: routing app audio to headset");
+        try {
+            mAudioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                AudioDeviceInfo headset = findHeadset();
+                AudioDeviceInfo current = mAudioManager.getCommunicationDevice();
+                if (headset != null && (current == null || current.getId() != headset.getId())) {
+                    mAudioManager.setCommunicationDevice(headset);
+                }
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, e);
+        }
+        mRoutedToHeadset = true;
+        if (!mVoiceCallAudio) {
+            mVoiceCallAudio = true;
+            mHost.setVoiceCallAudio(true);
+        }
+    }
+
+    private void onScoDisconnected() {
+        if (!mRoutedToHeadset && !mVoiceCallAudio) return;
+        Log.i(TAG, "Bluetooth voice link down");
+        stopHeadsetRouting();
+    }
+
     private void stopHeadsetRouting() {
+        if (mVoiceCallAudio) {
+            mVoiceCallAudio = false;
+            // With "Use Bluetooth headset audio" on, the session keeps voice-call audio anyway.
+            if (!mPrefs.getBoolean(PREF_AUTO_SCO, false) && mHost.isSessionConnected()) {
+                mHost.setVoiceCallAudio(false);
+            }
+        }
         if (!mRoutedToHeadset) return;
         mRoutedToHeadset = false;
         try {

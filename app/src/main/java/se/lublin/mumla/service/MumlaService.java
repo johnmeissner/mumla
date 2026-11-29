@@ -373,6 +373,23 @@ public class MumlaService extends HumlaService implements
             public void startBluetoothSco() {
                 enableBluetoothSco();
             }
+
+            @Override
+            public void setVoiceCallAudio(boolean on) {
+                boolean handset = mSettings.isHandsetMode();
+                Bundle extras = new Bundle();
+                extras.putInt(HumlaService.EXTRAS_AUDIO_SOURCE, on
+                        ? android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION
+                        : handset ? android.media.MediaRecorder.AudioSource.DEFAULT
+                                  : android.media.MediaRecorder.AudioSource.MIC);
+                extras.putInt(HumlaService.EXTRAS_AUDIO_STREAM, on || handset
+                        ? AudioManager.STREAM_VOICE_CALL : AudioManager.STREAM_MUSIC);
+                try {
+                    configureExtras(extras); // reloads the audio subsystem
+                } catch (Exception e) {
+                    Log.w(TAG, "Could not switch audio for Bluetooth headset", e);
+                }
+            }
         });
     }
 
