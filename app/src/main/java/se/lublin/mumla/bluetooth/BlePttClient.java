@@ -71,7 +71,7 @@ public class BlePttClient {
     }
 
     private final Context mContext;
-    private final String mNameMatch;
+    private final DeviceNameMatcher mNames;
     private final String mAddress;
     private final Listener mListener;
     private final Handler mHandler = new Handler(Looper.getMainLooper());
@@ -84,12 +84,13 @@ public class BlePttClient {
     private final Runnable mConnectRunnable = this::connectOrSearch;
 
     /**
-     * @param nameMatch case-insensitive substring of the device name, e.g. "BS-22"
+     * @param nameMatch case-insensitive substrings of the device name, ";"-separated,
+     *                  e.g. "BS-22;B01;PTT-"
      * @param address   known MAC address, or null/empty to search by name
      */
     public BlePttClient(Context context, String nameMatch, String address, Listener listener) {
         mContext = context.getApplicationContext();
-        mNameMatch = nameMatch == null ? "" : nameMatch.trim();
+        mNames = new DeviceNameMatcher(nameMatch);
         mAddress = address == null ? "" : address.trim();
         mListener = listener;
     }
@@ -149,8 +150,7 @@ public class BlePttClient {
     }
 
     private boolean nameMatches(String name) {
-        return name != null && !mNameMatch.isEmpty()
-                && name.toLowerCase(Locale.ROOT).contains(mNameMatch.toLowerCase(Locale.ROOT));
+        return mNames.matches(name);
     }
 
     private void retryLater() {
@@ -197,12 +197,12 @@ public class BlePttClient {
     }
 
     private void startScan(BluetoothAdapter adapter) {
-        if (mNameMatch.isEmpty()) {
+        if (mNames.isEmpty()) {
             status("No device name configured");
             return;
         }
         if (!canScan()) {
-            status("Not paired; scan permission needed to find \"" + mNameMatch + "\"");
+            status("Not paired; scan permission needed to find " + mNames);
             retryLater();
             return;
         }
@@ -211,7 +211,7 @@ public class BlePttClient {
             retryLater();
             return;
         }
-        status("Searching for \"" + mNameMatch + "\"…");
+        status("Searching for " + mNames + "…");
         mScanning = true;
         try {
             mScanner.startScan(mScanCallback);
@@ -223,7 +223,7 @@ public class BlePttClient {
         mHandler.postDelayed(() -> {
             if (mScanning) {
                 stopScan();
-                status("\"" + mNameMatch + "\" not found; retrying");
+                status(mNames + " not found; retrying");
                 retryLater();
             }
         }, SCAN_TIMEOUT_MS);

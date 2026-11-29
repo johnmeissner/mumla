@@ -80,9 +80,9 @@ the user can change it again.
 | `bt_auto_sco` | bool | Route audio through a connected Bluetooth headset/speaker mic automatically (`false`) |
 | `bt_media_button_ptt` | bool | Headset play/pause/call button is PTT, also with the screen off (`false`) |
 | `bt_media_button_mode` | choice | `toggle` (press to start/stop) or `hold` (`toggle`) |
-| `ble_ptt_enabled` | bool | Connect to a Bluetooth LE speaker mic such as the BTECH BS-22 (`false`) |
-| `ble_ptt_device_name` | string | Device name to look for, substring match (`BS-22`) |
-| `ble_ptt_characteristic` | string | PTT characteristic UUID (from *Learn PTT button*) |
+| `ble_ptt_enabled` | bool | Use a Zello-compatible speaker mic / PTT button: Inrico B01/B02, BTECH BS-22, PTT-Z01 style (`false`) |
+| `ble_ptt_device_name` | string | Device names to connect to, `;`-separated substrings (`BS-22;B01;B02PTT;PTT-`) |
+| `ble_ptt_characteristic` | string | PTT characteristic UUID (from *Learn PTT button*). Empty = built-in profiles |
 | `ble_ptt_press_value` | string | Hex value on press; trailing `*` = prefix match |
 | `ble_ptt_release_value` | string | Hex value on release; empty = each press toggles |
 
@@ -92,30 +92,38 @@ appearance options (row height, colorize, color threshold) aren't
 included because current Mumla never reads them. Client certificates
 can't be pushed this way; generate or import them on the device.
 
-## Bluetooth speaker mics (BTECH BS-22)
+## Bluetooth speaker mics and PTT buttons (Inrico B01, BTECH BS-22, …)
 
-The BS-22 connects to phones two ways, and the app supports both:
+Many "Zello-compatible" mics don't use normal Bluetooth headset pairing for
+PTT. With *Settings → Audio → Bluetooth speaker mic / PTT button*
+(`ble_ptt_enabled`) turned on, the app connects to any device whose name
+contains one of `ble_ptt_device_name` and listens on every PTT path these
+devices are known to use:
 
-1. **Audio (microphone and speaker):** pair the mic in Android's Bluetooth
-   settings and turn on `bt_auto_sco`. While connected to a server, Radio
-   then routes voice through the mic automatically.
-2. **PTT button:** BTECH doesn't publish the protocol, so the app learns it:
-   * Turn on *Settings → Audio → Bluetooth LE speaker mic*, then tap
-     *Learn PTT button*. Turn the mic on, wait for the prompt, then press,
-     hold and release PTT, and tap *Save*. The dialog shows every
-     notification it receives, so if the BS-22 reports PTT some other way
-     you can see it there.
-   * To roll this out to many devices, learn it once and push the same
-     `ble_ptt_characteristic`, `ble_ptt_press_value` and
-     `ble_ptt_release_value` with `ble_ptt_enabled: true` through MDM. Each
-     device then finds its own mic by name.
-   * If your mic instead sends a headset media button (play/pause) for PTT,
-     use `bt_media_button_ptt` instead.
+| Path | Protocol | Devices |
+|---|---|---|
+| Bluetooth LE | char `894c8042-e841-461c-a5c9-5a73d25db08e`, `01` down / `00` up | Inrico B02/BT02 family |
+| Bluetooth LE | char `FFE1`, `01` down / `00` up | PTT-Z01, Pryme BT-PTT-Z, other HM-10 style buttons |
+| Bluetooth LE or classic SPP | ASCII `+PTT=P` / `+PTT=R` | Inrico mics |
+| HFP vendor event | `+XEVENT: TALK,1` / `TALK,0` (company id 85) | Inrico mics |
+| Learned | whatever *Learn PTT button* recorded | anything else, e.g. BS-22 |
+
+BLE devices need no pairing: the app scans for them by name (Android 12+
+asks for the "Nearby devices" permission). Classic SPP and HFP events need
+the mic paired in Android's Bluetooth settings. For the mic's
+**speaker and microphone** to be used, pair it in Android's Bluetooth
+settings and turn on `bt_auto_sco`.
+
+If PTT does nothing (likely for the BS-22, whose protocol isn't public),
+use *Learn PTT button*: turn the mic on, press, hold and release PTT, and
+tap *Save*. The dialog also shows a raw log with built-in matches marked.
+To roll a learned pattern out to many devices, push the same
+`ble_ptt_characteristic`, `ble_ptt_press_value` and `ble_ptt_release_value`
+through MDM. *Forget learned button* goes back to the built-in profiles.
 
 PTT only transmits when the input method is push-to-talk
-(`audioInputMethod: "ptt"`). On Android 12+ the app asks for the
-"Nearby devices" permission the first time it connects; device-owner MDMs
-can pre-grant `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN`.
+(`audioInputMethod: "ptt"`). Device-owner MDMs can pre-grant
+`BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN`.
 
 ### Behaviour
 

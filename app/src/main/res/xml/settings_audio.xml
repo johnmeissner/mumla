@@ -134,7 +134,7 @@
             android:summary="@string/blePttSum"
             app:iconSpaceReserved="false"/>
         <EditTextPreference
-            android:defaultValue="BS-22"
+            android:defaultValue="BS-22;B01;B02PTT;PTT-"
             android:dependency="ble_ptt_enabled"
             android:key="ble_ptt_device_name"
             android:title="@string/blePttName"
@@ -145,6 +145,13 @@
             android:key="ble_ptt_learn"
             android:persistent="false"
             android:title="@string/blePttLearn"
+            app:iconSpaceReserved="false"/>
+        <Preference
+            android:dependency="ble_ptt_enabled"
+            android:key="ble_ptt_reset"
+            android:persistent="false"
+            android:title="@string/blePttReset"
+            android:summary="@string/blePttResetSum"
             app:iconSpaceReserved="false"/>
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/advancedAudio"

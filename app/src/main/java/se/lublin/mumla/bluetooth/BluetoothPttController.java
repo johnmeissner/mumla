@@ -16,8 +16,11 @@
 package se.lublin.mumla.bluetooth;
 
 import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothHeadset;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
@@ -30,6 +33,7 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.KeyEvent;
 
+import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 
 import java.util.UUID;
@@ -40,8 +44,10 @@ import java.util.UUID;
  * <ul>
  *   <li>Headset/media buttons as PTT, also with the screen off, via a MediaSession.</li>
  *   <li>Automatically route audio through a connected Bluetooth headset (SCO).</li>
- *   <li>BLE speaker mics such as the BTECH BS-22, via {@link BlePttClient} and a learned
- *       press/release pattern.</li>
+ *   <li>"Zello-compatible" speaker mics and PTT buttons (Inrico B01/B02, BTECH BS-22,
+ *       PTT-Z01 style buttons): BLE via {@link BlePttClient}, classic SPP via
+ *       {@link SppPttClient} and HFP vendor events, decoded by {@link KnownPttProtocols}
+ *       or by a learned press/release pattern (which takes precedence).</li>
  * </ul>
  */
 public class BluetoothPttController implements BlePttClient.Listener {
@@ -58,7 +64,8 @@ public class BluetoothPttController implements BlePttClient.Listener {
     public static final String PREF_BLE_PRESS = "ble_ptt_press_value";
     public static final String PREF_BLE_RELEASE = "ble_ptt_release_value";
 
-    public static final String DEFAULT_BLE_NAME = "BS-22";
+    /** Default device names: BTECH BS-22, Inrico B01 / B02PTT-…, PTT-Z01 style buttons. */
+    public static final String DEFAULT_BLE_NAME = "BS-22;B01;B02PTT;PTT-";
     public static final String MODE_HOLD = "hold";
     public static final String MODE_TOGGLE = "toggle";
 
@@ -85,7 +92,9 @@ public class BluetoothPttController implements BlePttClient.Listener {
 
     private MediaSession mMediaSession;
     private BlePttClient mBle;
-    private boolean mBlePressed;
+    private SppPttClient mSpp;
+    private BroadcastReceiver mVendorReceiver;
+    private boolean mBlePressed; // shared pressed state for all external mic paths
     private Object mAudioDeviceCallback; // AudioDeviceCallback, API 23+
 
     public BluetoothPttController(Context context, Host host) {
@@ -264,16 +273,61 @@ public class BluetoothPttController implements BlePttClient.Listener {
         if (mBle != null) {
             return;
         }
-        mBle = new BlePttClient(mContext,
-                mPrefs.getString(PREF_BLE_NAME, DEFAULT_BLE_NAME),
-                mPrefs.getString(PREF_BLE_ADDRESS, ""), this);
+        String names = mPrefs.getString(PREF_BLE_NAME, DEFAULT_BLE_NAME);
+        mBle = new BlePttClient(mContext, names, mPrefs.getString(PREF_BLE_ADDRESS, ""), this);
         mBle.start();
+        // Inrico mics also report PTT over classic serial and as HFP vendor events.
+        mSpp = new SppPttClient(mContext, names, this::externalPtt);
+        mSpp.start();
+        registerVendorReceiver();
+    }
+
+    private void registerVendorReceiver() {
+        if (mVendorReceiver != null) return;
+        mVendorReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                Boolean down = KnownPttProtocols.decodeVendorHeadsetEvent(intent);
+                if (down != null) externalPtt(down);
+            }
+        };
+        IntentFilter f = new IntentFilter(BluetoothHeadset.ACTION_VENDOR_SPECIFIC_HEADSET_EVENT);
+        f.addCategory(KnownPttProtocols.xeventCategory());
+        try {
+            // System broadcast from the Bluetooth stack.
+            ContextCompat.registerReceiver(mContext, mVendorReceiver, f, ContextCompat.RECEIVER_EXPORTED);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Could not register for headset vendor events", e);
+            mVendorReceiver = null;
+        }
+    }
+
+    /** PTT state from any external mic path; de-duplicated across paths. */
+    private void externalPtt(boolean down) {
+        if (down && !mBlePressed) {
+            mBlePressed = true;
+            mHost.pttDown();
+        } else if (!down && mBlePressed) {
+            mBlePressed = false;
+            mHost.pttUp();
+        }
     }
 
     private void releaseBle() {
         if (mBle != null) {
             mBle.stop();
             mBle = null;
+        }
+        if (mSpp != null) {
+            mSpp.stop();
+            mSpp = null;
+        }
+        if (mVendorReceiver != null) {
+            try {
+                mContext.unregisterReceiver(mVendorReceiver);
+            } catch (IllegalArgumentException ignored) {
+            }
+            mVendorReceiver = null;
         }
         if (mBlePressed) {
             mBlePressed = false;
@@ -296,8 +350,14 @@ public class BluetoothPttController implements BlePttClient.Listener {
 
     @Override
     public void onNotification(UUID characteristic, byte[] value) {
-        String wantChar = mPrefs.getString(PREF_BLE_CHAR, "");
-        if (wantChar.isEmpty() || !characteristic.toString().equalsIgnoreCase(wantChar.trim())) {
+        String wantChar = mPrefs.getString(PREF_BLE_CHAR, "").trim();
+        if (wantChar.isEmpty()) {
+            // Nothing learned: use the built-in protocols (Inrico, Zello-style buttons).
+            Boolean down = KnownPttProtocols.decodeBle(characteristic, value);
+            if (down != null) externalPtt(down);
+            return;
+        }
+        if (!characteristic.toString().equalsIgnoreCase(wantChar)) {
             return;
         }
         String press = mPrefs.getString(PREF_BLE_PRESS, "");
@@ -305,13 +365,11 @@ public class BluetoothPttController implements BlePttClient.Listener {
         if (BlePttClient.matches(press, value)) {
             if (BlePttClient.normalizeHex(release).isEmpty()) {
                 mHost.pttToggle(); // press-only device: each press toggles
-            } else if (!mBlePressed) {
-                mBlePressed = true;
-                mHost.pttDown();
+            } else {
+                externalPtt(true);
             }
-        } else if (BlePttClient.matches(release, value) && mBlePressed) {
-            mBlePressed = false;
-            mHost.pttUp();
+        } else if (BlePttClient.matches(release, value)) {
+            externalPtt(false);
         }
     }
 }

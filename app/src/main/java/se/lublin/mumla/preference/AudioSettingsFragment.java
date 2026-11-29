@@ -87,6 +87,24 @@ public class AudioSettingsFragment extends MumlaPreferenceFragment {
                 return true;
             });
         }
+        Preference reset = findPreference("ble_ptt_reset");
+        if (reset != null) {
+            reset.setOnPreferenceClickListener(p -> {
+                android.content.SharedPreferences prefs = getPreferenceManager().getSharedPreferences();
+                if (prefs != null) {
+                    prefs.edit()
+                            .remove(BluetoothPttController.PREF_BLE_ADDRESS)
+                            .remove(BluetoothPttController.PREF_BLE_CHAR)
+                            .remove(BluetoothPttController.PREF_BLE_PRESS)
+                            .remove(BluetoothPttController.PREF_BLE_RELEASE)
+                            .apply();
+                }
+                android.widget.Toast.makeText(requireContext(), R.string.blePttResetDone,
+                        android.widget.Toast.LENGTH_SHORT).show();
+                updateLearnSummary();
+                return true;
+            });
+        }
         updateLearnSummary();
     }
 

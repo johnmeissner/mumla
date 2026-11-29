@@ -248,11 +248,14 @@
     <string name="btMediaButtonMode">Headset button behaviour</string>
     <string name="btMediaButtonModeHold">Hold to talk</string>
     <string name="btMediaButtonModeToggle">Press to start / stop</string>
-    <string name="blePtt">Bluetooth LE speaker mic</string>
-    <string name="blePttSum">Connect to a BLE PTT speaker mic such as the BTECH BS-22</string>
-    <string name="blePttName">Speaker mic name</string>
+    <string name="blePtt">Bluetooth speaker mic / PTT button</string>
+    <string name="blePttSum">Zello-compatible mics and buttons: Inrico B01/B02, BTECH BS-22, PTT-Z01 style buttons. No pairing needed for BLE devices.</string>
+    <string name="blePttName">Device names</string>
+    <string name="blePttReset">Forget learned button</string>
+    <string name="blePttResetSum">Go back to the built-in Inrico / Zello-style button profiles and search for the mic again</string>
+    <string name="blePttResetDone">Using built-in profiles</string>
     <string name="blePttLearn">Learn PTT button</string>
-    <string name="blePttLearnSumNone">Not learned yet. Tap, then press the mic\'s PTT</string>
+    <string name="blePttLearnSumNone">Not needed for Inrico and Zello-style buttons. Use it only if PTT does nothing (e.g. BS-22).</string>
     <string name="blePttLearnSumHold">Learned: hold to talk</string>
     <string name="blePttLearnSumToggle">Learned: press to start / stop</string>
     <string name="blePttLearnTitle">Learn PTT button</string>
@@ -296,7 +299,7 @@
     <string name="mdm_desc_talk_key">Android KeyEvent keycode used for push-to-talk, or -1 for none (e.g. 79 = headset hook, 24/25 = volume up/down).</string>
     <string name="mdm_desc_input_bitrate">Opus encoder bitrate in bits per second, 8000–96000.</string>
     <string name="mdm_desc_ptt_button_height">Height of the on-screen push-to-talk button, 150–1000.</string>
-    <string name="mdm_desc_ble_name">Name (or part of it) of the BLE speaker mic, e.g. BS-22.</string>
+    <string name="mdm_desc_ble_name">Device names (or parts of them) to connect to, separated by ; e.g. BS-22;B01;B02PTT;PTT-</string>
     <string name="mdm_ble_char_title">BLE PTT characteristic</string>
     <string name="mdm_desc_ble_char">UUID of the characteristic that reports PTT, as learned in Settings → Audio → Learn PTT button.</string>
     <string name="mdm_ble_press_title">BLE PTT press value</string>

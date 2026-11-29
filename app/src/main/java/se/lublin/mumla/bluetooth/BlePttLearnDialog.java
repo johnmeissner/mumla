@@ -160,7 +160,9 @@ public final class BlePttLearnDialog implements BlePttClient.Listener {
     @Override
     public void onNotification(UUID characteristic, byte[] value) {
         String hex = BlePttClient.toHex(value);
-        log(shortUuid(characteristic) + "  " + hex);
+        Boolean known = KnownPttProtocols.decodeBle(characteristic, value);
+        log(shortUuid(characteristic) + "  " + hex
+                + (known == null ? "" : known ? "  ← built-in: PTT down" : "  ← built-in: PTT up"));
         switch (mStep) {
             case SETTLING:
                 mNoisy.add(characteristic); // sends data without user action: not the PTT
