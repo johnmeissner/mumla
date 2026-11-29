@@ -262,5 +262,13 @@
     <string name="mdm_lock_desc">Prevent users from editing or deleting servers provided by the organisation.</string>
     <string name="mdm_allow_user_title">Allow user servers</string>
     <string name="mdm_allow_user_desc">If off, only managed servers are shown and users cannot add or quick-connect to other servers.</string>
+    <string name="mdm_lock_settings_title">Lock managed settings</string>
+    <string name="mdm_lock_settings_desc">Prevent users from changing settings that are set by this policy.</string>
+    <string name="mdm_desc_input_volume">Microphone volume in percent, 0–200.</string>
+    <string name="mdm_desc_vad_threshold">Voice activity detection threshold, 0–100.</string>
+    <string name="mdm_desc_talk_key">Android KeyEvent keycode used for push-to-talk, or -1 for none (e.g. 79 = headset hook, 24/25 = volume up/down).</string>
+    <string name="mdm_desc_input_bitrate">Opus encoder bitrate in bits per second, 8000–96000.</string>
+    <string name="mdm_desc_ptt_button_height">Height of the on-screen push-to-talk button, 150–1000.</string>
+    <string name="mdm_settings_managed_notice">Some settings are managed by your organisation</string>
     <string name="mdm_managed_server_locked">This server is managed by your organisation</string>
 </resources>

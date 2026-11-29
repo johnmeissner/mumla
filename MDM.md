@@ -31,6 +31,58 @@ Each `managed_servers` entry (`managed_server` bundle):
 | `default_channel` | string | Channel name or path to join right after connecting (also after an automatic reconnect). |
 | `auto_connect` | bool | Default `false`. Connect to this server when the app starts, then join `default_channel`. If several entries set it, the first one wins. |
 
+## App settings
+
+Every setting from Mumla's Settings screens can be enforced too. The
+restriction key is the same as Mumla's own preference key, and only the
+keys present in the policy are applied, so you can manage just a few. If
+a setting is later removed from the policy, it keeps its last value but
+the user can change it again.
+
+| Key | Type | Values (app default) |
+|---|---|---|
+| `lock_managed_settings` | bool | Grey out policy-set settings in the app (`true`). |
+| **General** | | |
+| `chatNotify` | bool | Chat notifications (`true`) |
+| `stay_awake` | bool | Keep screen on while connected (`false`) |
+| `useTts` | bool | Read chat messages aloud (`true`) |
+| `shortTtsMessages` | bool | Short text-to-speech messages (`false`) |
+| `load_images` | bool | Load images in chat (`true`) |
+| `autoReconnect` | bool | Reconnect automatically (`true`) |
+| `forceTcp` | bool | TCP only, no UDP voice (`false`) |
+| `useTor` | bool | Connect via Orbot/Tor; needs Orbot installed (`false`) |
+| `startUpInPinnedMode` | bool | Open pinned-channels view after connecting (`false`) |
+| **Authentication** | | |
+| `defaultUsername` | string | Username for new servers (`Mumla_User`). Empty = not managed. |
+| **Audio** | | |
+| `audioInputMethod` | choice | `voiceActivity`, `ptt`, `continuous` (`voiceActivity`) |
+| `handset_mode` | bool | Use earpiece instead of speaker (`false`) |
+| `inputVolume` | integer | Mic volume %, 0–200 (`100`) |
+| `vadThreshold` | integer | Voice activity threshold, 0–100 (`50`) |
+| `talkKey` | integer | PTT hardware keycode ([KeyEvent](https://developer.android.com/reference/android/view/KeyEvent) constant), `-1` = none (`-1`) |
+| `hotCorner` | choice | `none`, `topLeft`, `bottomLeft`, `topRight`, `bottomRight` (`none`) |
+| `ptt_sound` | bool | Click sound on PTT (`false`) |
+| `hidePtt` | bool | Hide on-screen PTT button (`false`) |
+| `togglePtt` | bool | PTT button toggles instead of hold (`false`) |
+| `half_duplex` | bool | Mute playback while transmitting (`false`) |
+| `input_quality` | choice | Sample rate: `48000`, `44100`, `16000`, `8000` (`48000`) |
+| `input_bitrate` | integer | Opus bitrate in bit/s, 8000–96000 (`40000`) |
+| `audio_per_packet` | choice | Frames per packet: `1`, `2`, `4`, `6` = 10/20/40/60 ms (`2`) |
+| `preprocessor_enabled` | bool | Noise suppression/AGC preprocessor (`true`) |
+| `echo_cancellation_method` | choice | `none`, `system` (`none`) |
+| `disableOpus` | bool | Disable Opus codec (`false`) |
+| **Appearance** | | |
+| `theme` | choice | `system`, `forceLight`, `forceDark` (`system`) |
+| `language` | choice | `system` or a language tag: `ar ca cs de el en es fi fr hu in it ja nb-NO nl pl pt pt-BR ru sv ta th tr uk zh-CN` (`system`) |
+| `show_user_count` | bool | Show user count per channel (`false`) |
+| `pttButtonHeight` | integer | On-screen PTT button height, 150–1000 (`150`) |
+
+Integers are clamped to their range, and invalid choice values are
+ignored (logged under the `ManagedSettings` tag). The three "channel list"
+appearance options (row height, colorize, color threshold) aren't
+included because current Mumla never reads them. Client certificates
+can't be pushed this way; generate or import them on the device.
+
 ### Behaviour
 
 * Policy is applied at app start, whenever the app comes to the foreground,
@@ -67,7 +119,12 @@ Each `managed_servers` entry (`managed_server` bundle):
     }
   ],
   "lock_managed_servers": true,
-  "allow_user_servers": false
+  "allow_user_servers": false,
+  "audioInputMethod": "ptt",
+  "talkKey": 79,
+  "autoReconnect": true,
+  "stay_awake": true,
+  "lock_managed_settings": true
 }
 ```
 

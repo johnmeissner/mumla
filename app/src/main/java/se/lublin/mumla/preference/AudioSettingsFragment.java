@@ -49,7 +49,9 @@ public class AudioSettingsFragment extends MumlaPreferenceFragment {
             }
             // Fallback to default ("none") if unset, or current value is no longer available
             String current = echoCancellationPref.getValue();
-            if (current == null || !Arrays.asList(echoCancellationPref.getEntryValues()).contains(current)) {
+            if (!se.lublin.mumla.managed.ManagedSettings.getManagedKeys(requireContext())
+                    .contains(PREF_ECHO_CANCELLATION_METHOD)
+                    && (current == null || !Arrays.asList(echoCancellationPref.getEntryValues()).contains(current))) {
                 echoCancellationPref.setValue(DEFAULT_ECHO_CANCELLATION_METHOD);
             }
         }

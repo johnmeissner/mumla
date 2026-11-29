@@ -77,4 +77,234 @@
         android:defaultValue="true"
         android:title="@string/mdm_allow_user_title"
         android:description="@string/mdm_allow_user_desc" />
+
+    <!-- ===== App settings. Keys are Mumla's own preference keys; only keys present in the
+         policy are applied. See MDM.md. ===== -->
+    <restriction
+        android:key="lock_managed_settings"
+        android:restrictionType="bool"
+        android:defaultValue="true"
+        android:title="@string/mdm_lock_settings_title"
+        android:description="@string/mdm_lock_settings_desc" />
+
+    <restriction
+        android:key="chatNotify"
+        android:restrictionType="bool"
+        android:title="@string/chatNotifications"
+        android:description="@string/chatNotificationsSum"
+        android:defaultValue="true" />
+
+    <restriction
+        android:key="stay_awake"
+        android:restrictionType="bool"
+        android:title="@string/stay_awake"
+        android:description="@string/stay_awake_sum"
+        android:defaultValue="false" />
+
+    <restriction
+        android:key="useTts"
+        android:restrictionType="bool"
+        android:title="@string/useTts"
+        android:description="@string/useTtsSum"
+        android:defaultValue="true" />
+
+    <restriction
+        android:key="shortTtsMessages"
+        android:restrictionType="bool"
+        android:title="@string/shortTtsMessages"
+        android:description="@string/shortTtsMessagesSum"
+        android:defaultValue="false" />
+
+    <restriction
+        android:key="load_images"
+        android:restrictionType="bool"
+        android:title="@string/loadImages"
+        android:description="@string/loadImagesSum"
+        android:defaultValue="true" />
+
+    <restriction
+        android:key="autoReconnect"
+        android:restrictionType="bool"
+        android:title="@string/autoReconnect"
+        android:description="@string/autoReconnectSum"
+        android:defaultValue="true" />
+
+    <restriction
+        android:key="forceTcp"
+        android:restrictionType="bool"
+        android:title="@string/forceTcp"
+        android:description="@string/forceTcpSum"
+        android:defaultValue="false" />
+
+    <restriction
+        android:key="useTor"
+        android:restrictionType="bool"
+        android:title="@string/useTor"
+        android:description="@string/useTorSum"
+        android:defaultValue="false" />
+
+    <restriction
+        android:key="startUpInPinnedMode"
+        android:restrictionType="bool"
+        android:title="@string/pref_start_up_in_pinned_mode"
+        android:description="@string/pref_start_upIn_pinned_mode_sum"
+        android:defaultValue="false" />
+
+    <restriction
+        android:key="defaultUsername"
+        android:restrictionType="string"
+        android:title="@string/defaultUsername"
+        android:description="@string/defaultUsernameSum" />
+
+    <restriction
+        android:key="audioInputMethod"
+        android:restrictionType="choice"
+        android:title="@string/audioInputMethod"
+        android:description="@string/audioInputMethodSum"
+        android:defaultValue="voiceActivity"
+        android:entries="@array/audioInputNames"
+        android:entryValues="@array/audioInputValues" />
+
+    <restriction
+        android:key="handset_mode"
+        android:restrictionType="bool"
+        android:title="@string/handsetMode"
+        android:description="@string/handsetModeSum"
+        android:defaultValue="false" />
+
+    <restriction
+        android:key="inputVolume"
+        android:restrictionType="integer"
+        android:title="@string/audioInputVolume"
+        android:description="@string/mdm_desc_input_volume"
+        android:defaultValue="100" />
+
+    <restriction
+        android:key="vadThreshold"
+        android:restrictionType="integer"
+        android:title="@string/detectionThreshold"
+        android:description="@string/mdm_desc_vad_threshold"
+        android:defaultValue="50" />
+
+    <restriction
+        android:key="talkKey"
+        android:restrictionType="integer"
+        android:title="@string/pttKey"
+        android:description="@string/mdm_desc_talk_key"
+        android:defaultValue="-1" />
+
+    <restriction
+        android:key="hotCorner"
+        android:restrictionType="choice"
+        android:title="@string/hotCorner"
+        android:description="@string/hotCornerSum"
+        android:defaultValue="none"
+        android:entries="@array/hotCornerNames"
+        android:entryValues="@array/hotCornerValues" />
+
+    <restriction
+        android:key="ptt_sound"
+        android:restrictionType="bool"
+        android:title="@string/pttSound"
+        android:description="@string/pttSoundSum"
+        android:defaultValue="false" />
+
+    <restriction
+        android:key="hidePtt"
+        android:restrictionType="bool"
+        android:title="@string/hidePtt"
+        android:description="@string/hidePttSum"
+        android:defaultValue="false" />
+
+    <restriction
+        android:key="togglePtt"
+        android:restrictionType="bool"
+        android:title="@string/togglePtt"
+        android:description="@string/togglePttSum"
+        android:defaultValue="false" />
+
+    <restriction
+        android:key="half_duplex"
+        android:restrictionType="bool"
+        android:title="@string/halfDuplex"
+        android:description="@string/halfDuplexSum"
+        android:defaultValue="false" />
+
+    <restriction
+        android:key="input_quality"
+        android:restrictionType="choice"
+        android:title="@string/audioSampleRate"
+        android:description="@string/audioSampleRateSum"
+        android:defaultValue="48000"
+        android:entries="@array/audioSampleRateValues"
+        android:entryValues="@array/audioSampleRateValues" />
+
+    <restriction
+        android:key="input_bitrate"
+        android:restrictionType="integer"
+        android:title="@string/inputQuality"
+        android:description="@string/mdm_desc_input_bitrate"
+        android:defaultValue="40000" />
+
+    <restriction
+        android:key="audio_per_packet"
+        android:restrictionType="choice"
+        android:title="@string/audio_per_packet"
+        android:description="@string/audio_per_packet_sum"
+        android:defaultValue="2"
+        android:entries="@array/audio_per_packet_names"
+        android:entryValues="@array/audio_per_packet_values" />
+
+    <restriction
+        android:key="preprocessor_enabled"
+        android:restrictionType="bool"
+        android:title="@string/preprocessor_enabled"
+        android:description="@string/preprocessor_enabled_sum"
+        android:defaultValue="true" />
+
+    <restriction
+        android:key="echo_cancellation_method"
+        android:restrictionType="choice"
+        android:title="@string/echoCancellationMethod"
+        android:description="@string/echoCancellationMethodSum"
+        android:defaultValue="none"
+        android:entries="@array/echoCancellationNames"
+        android:entryValues="@array/echoCancellationValues" />
+
+    <restriction
+        android:key="disableOpus"
+        android:restrictionType="bool"
+        android:title="@string/disableOpus"
+        android:description="@string/disableOpusSum"
+        android:defaultValue="false" />
+
+    <restriction
+        android:key="theme"
+        android:restrictionType="choice"
+        android:title="@string/theme"
+        android:defaultValue="system"
+        android:entries="@array/themeNames"
+        android:entryValues="@array/themeValues" />
+
+    <restriction
+        android:key="language"
+        android:restrictionType="choice"
+        android:title="@string/language"
+        android:defaultValue="system"
+        android:entries="@array/mdm_language_values"
+        android:entryValues="@array/mdm_language_values" />
+
+    <restriction
+        android:key="show_user_count"
+        android:restrictionType="bool"
+        android:title="@string/pref_show_user_count"
+        android:description="@string/pref_show_user_count_summary"
+        android:defaultValue="false" />
+
+    <restriction
+        android:key="pttButtonHeight"
+        android:restrictionType="integer"
+        android:title="@string/pttButtonHeight"
+        android:description="@string/mdm_desc_ptt_button_height"
+        android:defaultValue="150" />
 </restrictions>

@@ -206,6 +206,7 @@ public final class ManagedConfig {
      * a transaction.
      */
     public static synchronized void sync(Context context, MumlaDatabase db) {
+        ManagedSettings.sync(context);
         List<ManagedServer> managed = readServers(context);
         Map<String, Long> map = readServerMap(context);
         Map<Long, Server> existing = new HashMap<>();

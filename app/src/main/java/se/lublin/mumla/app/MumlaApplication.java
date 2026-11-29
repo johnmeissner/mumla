@@ -20,6 +20,10 @@ public class MumlaApplication extends Application implements SharedPreferences.O
         SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
         applyTheme(preferences);
         preferences.registerOnSharedPreferenceChangeListener(this);
+        // Apply MDM-managed settings early (after registering, so theme/language changes made
+        // by policy are applied through the listener below), so the service also sees them
+        // when started without the activity.
+        se.lublin.mumla.managed.ManagedSettings.sync(this);
     }
 
     @Override
