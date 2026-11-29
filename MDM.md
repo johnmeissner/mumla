@@ -147,3 +147,36 @@ works.
   flavors), so target that in your MDM. It installs side-by-side with
   upstream Mumla and does not receive its updates or data. The Java
   package/`namespace` stays `se.lublin.mumla` to keep upstream merges easy.
+
+## Builds and monthly updates
+
+* `.github/workflows/build.yml` builds an APK on every push (artifact
+  `mumla-apk`).
+* `.github/workflows/upstream-sync.yml` runs at 09:17 UTC on the 1st of
+  each month (or from the Actions tab → *Run workflow*). It merges
+  `quite/mumla` `master` into this branch, builds, and publishes a GitHub
+  Release `radiomesh-<version>` with the APK. If nothing changed since the
+  last release it doesn't publish a duplicate. If the merge conflicts, it
+  opens an issue (when Issues are enabled) and fails, which GitHub emails
+  you about.
+* Scheduled workflows only run from the repository's **default branch**,
+  so `mdm-managed-servers` must be the default branch.
+* For APKs that install as **updates** over each other (needed for MDM
+  rollouts), add these repository secrets (Settings → Secrets and
+  variables → Actions). Without them, CI builds debug APKs with a
+  throwaway key.
+
+  | Secret | Value |
+  |---|---|
+  | `SIGNING_KEYSTORE_BASE64` | `base64 -w0 radiomesh-release.jks` |
+  | `SIGNING_KEYSTORE_PASSWORD` | keystore password |
+  | `SIGNING_KEY_ALIAS` | key alias, e.g. `radiomesh` |
+  | `SIGNING_KEY_PASSWORD` | key password (may equal the keystore password) |
+
+  Create the keystore once and keep an offline backup. If you lose it,
+  devices must uninstall and reinstall to take new builds:
+
+  ```
+  keytool -genkeypair -v -keystore radiomesh-release.jks -alias radiomesh \
+    -keyalg RSA -keysize 4096 -validity 10000
+  ```
