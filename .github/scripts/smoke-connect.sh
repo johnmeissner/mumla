@@ -62,8 +62,10 @@ grep -q "FATAL EXCEPTION" "$OUT/logcat.txt" "$OUT/crash.txt" && exit 1
 
 # ---- Start-at-boot test: turn the setting on, allow overlay, reboot, expect the app running ----
 if [ "${SKIP_BOOT_TEST:-}" != "1" ]; then
-  adb shell am force-stop $PKG
+  # Don't use force-stop: it puts the app in the "stopped" state (persisted across reboot),
+  # in which Android delivers no broadcasts, including BOOT_COMPLETED.
   adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
+  adb shell "kill -9 \$(pidof $PKG)" 2>/dev/null; sleep 1
   DIR=/data/data/$PKG/shared_prefs
   PREFS=$DIR/${PKG}_preferences.xml
   adb shell ls -la $DIR
@@ -90,7 +92,7 @@ if [ "${SKIP_BOOT_TEST:-}" != "1" ]; then
   {
     echo "### Start at boot"
     echo "App opened after reboot: $ok"
-    grep -E "RadioBoot|FATAL" "$OUT/boot-logcat.txt" | head -10 | sed 's/^/    /'
+    grep -E "RadioBoot|FATAL|$PKG" "$OUT/boot-logcat.txt" | grep -v AccessibilityNodeInfoDumper | head -20 | sed 's/^/    /'
   } | tee -a "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
   [ "$ok" = yes ] || exit 1
   grep -q "FATAL EXCEPTION" "$OUT/boot-logcat.txt" && exit 1
