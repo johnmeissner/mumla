@@ -253,6 +253,8 @@
     <string name="btSettings">Bluetooth</string>
     <string name="btAutoSco">Use Bluetooth headset audio</string>
     <string name="btAutoScoSum">Automatically send microphone and speaker audio through a connected Bluetooth headset or speaker mic</string>
+    <string name="btScoOnDemand">Open headset audio only while talking</string>
+    <string name="btScoOnDemandSum">Saves battery on the phone and speaker mic. The first ~1 second of each transmission may be heard on the phone or cut off.</string>
     <string name="btNoHeadsetAudio">No Bluetooth headset audio found. Pair the speaker mic in Android\'s Bluetooth settings with \"Phone calls\" turned on.</string>
     <string name="btMediaButtonPtt">Headset button is PTT</string>
     <string name="btMediaButtonPttSum">Use the play/pause or call button of a Bluetooth or wired headset as push-to-talk, also with the screen off</string>

@@ -127,6 +127,7 @@ public final class ManagedSettings {
         integer(Settings.PREF_PTT_BUTTON_HEIGHT, 150, 1000);
         // Bluetooth PTT (fork)
         bool("bt_auto_sco");
+        bool("bt_sco_on_demand");
         bool("bt_media_button_ptt");
         choice("bt_media_button_mode", "toggle", "hold");
         bool("ble_ptt_enabled");

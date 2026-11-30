@@ -79,6 +79,7 @@ the user can change it again.
 | `pttButtonHeight` | integer | On-screen PTT button height, 150–1000 (`150`) |
 | **Bluetooth PTT** | | |
 | `bt_auto_sco` | bool | Route audio through a connected Bluetooth headset/speaker mic automatically (`false`) |
+| `bt_sco_on_demand` | bool | With `bt_auto_sco`: open the headset voice link only while someone talks, close after 5 s of silence. Saves battery; first ~1 s of each transmission may be lost (`false`) |
 | `bt_media_button_ptt` | bool | Headset play/pause/call button is PTT, also with the screen off (`false`) |
 | `bt_media_button_mode` | choice | `toggle` (press to start/stop) or `hold` (`toggle`) |
 | `ble_ptt_enabled` | bool | Use a Zello-compatible speaker mic / PTT button: Inrico B01/B02, BTECH BS-22, PTT-Z01 style (`false`) |

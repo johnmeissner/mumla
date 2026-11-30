@@ -278,6 +278,9 @@ public class MumlaService extends HumlaService implements
 
         @Override
         public void onUserTalkStateUpdated(IUser user) {
+            if (mBluetoothPtt != null) {
+                mBluetoothPtt.onTalkState(user.getSession(), user.getTalkState() != TalkState.PASSIVE);
+            }
             int selfSession = -1;
             try {
                 selfSession = getSessionId();
@@ -372,6 +375,11 @@ public class MumlaService extends HumlaService implements
             @Override
             public void startBluetoothSco() {
                 enableBluetoothSco();
+            }
+
+            @Override
+            public void stopBluetoothSco() {
+                disableBluetoothSco();
             }
 
             @Override

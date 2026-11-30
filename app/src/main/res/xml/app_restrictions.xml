@@ -322,6 +322,12 @@
         android:title="@string/btAutoSco"
         android:description="@string/btAutoScoSum"
         android:defaultValue="false" />
+    <restriction
+        android:key="bt_sco_on_demand"
+        android:restrictionType="bool"
+        android:title="@string/btScoOnDemand"
+        android:description="@string/btScoOnDemandSum"
+        android:defaultValue="false" />
 
     <restriction
         android:key="bt_media_button_ptt"

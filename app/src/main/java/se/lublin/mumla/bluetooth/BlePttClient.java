@@ -57,8 +57,14 @@ import java.util.UUID;
 public class BlePttClient {
     private static final String TAG = "BlePttClient";
     private static final UUID CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
-    private static final long RECONNECT_DELAY_MS = 5000;
-    private static final long SCAN_TIMEOUT_MS = 15000;
+    // Battery: scans are short and back off exponentially while the mic is absent. Once the mic's
+    // address is known we instead use a background (autoConnect) connection, which the Bluetooth
+    // controller handles at low power without scanning.
+    private static final long SCAN_TIMEOUT_MS = 10000;
+    private static final long MIN_RETRY_MS = 10000;
+    private static final long MAX_RETRY_MS = 5 * 60 * 1000;
+    /** Give a pending background connection this long before re-scanning (address may change). */
+    private static final long BACKGROUND_CONNECT_WATCHDOG_MS = 30 * 60 * 1000;
 
     public interface Listener {
         /** Human readable status for UI/logging. */
@@ -82,6 +88,17 @@ public class BlePttClient {
     private boolean mScanning;
     private volatile boolean mStopped = true;
     private final Runnable mConnectRunnable = this::connectOrSearch;
+    private long mRetryDelay = MIN_RETRY_MS;
+    private BluetoothDevice mKnownDevice;    // last device we successfully used
+    private boolean mConnected;
+    private final Runnable mWatchdog = () -> {
+        if (!mStopped && !mConnected && mGatt != null) {
+            Log.i(TAG, "Background connection pending too long; re-scanning");
+            closeGatt();
+            mKnownDevice = null;
+            scanOrRetry();
+        }
+    };
 
     /**
      * @param nameMatch case-insensitive substrings of the device name, ";"-separated,
@@ -128,15 +145,7 @@ public class BlePttClient {
         mStopped = true;
         mHandler.removeCallbacksAndMessages(null);
         stopScan();
-        if (mGatt != null) {
-            try {
-                mGatt.disconnect();
-                mGatt.close();
-            } catch (RuntimeException e) {
-                Log.w(TAG, e);
-            }
-            mGatt = null;
-        }
+        closeGatt();
     }
 
     private void status(String s) {
@@ -156,7 +165,30 @@ public class BlePttClient {
     private void retryLater() {
         if (!mStopped) {
             mHandler.removeCallbacks(mConnectRunnable);
-            mHandler.postDelayed(mConnectRunnable, RECONNECT_DELAY_MS);
+            mHandler.postDelayed(mConnectRunnable, mRetryDelay);
+            mRetryDelay = Math.min(MAX_RETRY_MS, mRetryDelay * 2);
+        }
+    }
+
+    private void closeGatt() {
+        if (mGatt != null) {
+            try {
+                mGatt.disconnect();
+                mGatt.close();
+            } catch (RuntimeException e) {
+                Log.w(TAG, e);
+            }
+            mGatt = null;
+        }
+        mConnected = false;
+    }
+
+    private void scanOrRetry() {
+        BluetoothAdapter adapter = adapter();
+        if (adapter != null && adapter.isEnabled()) {
+            startScan(adapter);
+        } else {
+            retryLater();
         }
     }
 
@@ -179,13 +211,17 @@ public class BlePttClient {
             return;
         }
         try {
+            if (mKnownDevice != null) {
+                connect(mKnownDevice, true);
+                return;
+            }
             if (!mAddress.isEmpty() && BluetoothAdapter.checkBluetoothAddress(mAddress)) {
-                connect(adapter.getRemoteDevice(mAddress));
+                connect(adapter.getRemoteDevice(mAddress), true);
                 return;
             }
             for (BluetoothDevice d : adapter.getBondedDevices()) {
                 if (nameMatches(d.getName())) {
-                    connect(d);
+                    connect(d, true);
                     return;
                 }
             }
@@ -253,7 +289,7 @@ public class BlePttClient {
             }
             if (mScanning && nameMatches(name)) {
                 stopScan();
-                mHandler.post(() -> connect(d));
+                mHandler.post(() -> connect(d, false)); // it's advertising now: connect directly
             }
         }
 
@@ -265,24 +301,33 @@ public class BlePttClient {
         }
     };
 
-    private void connect(BluetoothDevice device) {
+    /**
+     * @param background true = autoConnect: wait (at low power, no scanning) until the device
+     *                   is in range. false = direct connection, for a device just seen advertising.
+     */
+    private void connect(BluetoothDevice device, boolean background) {
         if (mStopped) {
             return;
         }
+        closeGatt();
         String name;
         try {
             name = device.getName();
         } catch (SecurityException e) {
             name = null;
         }
-        status("Connecting to " + (TextUtils.isEmpty(name) ? device.getAddress() : name) + "…");
+        status((background ? "Waiting for " : "Connecting to ")
+                + (TextUtils.isEmpty(name) ? device.getAddress() : name) + "…");
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            mGatt = device.connectGatt(mContext, false, mGattCallback, BluetoothDevice.TRANSPORT_LE);
+            mGatt = device.connectGatt(mContext, background, mGattCallback, BluetoothDevice.TRANSPORT_LE);
         } else {
-            mGatt = device.connectGatt(mContext, false, mGattCallback);
+            mGatt = device.connectGatt(mContext, background, mGattCallback);
         }
         if (mGatt == null) {
             retryLater();
+        } else if (background) {
+            mHandler.removeCallbacks(mWatchdog);
+            mHandler.postDelayed(mWatchdog, BACKGROUND_CONNECT_WATCHDOG_MS);
         }
     }
 
@@ -291,6 +336,13 @@ public class BlePttClient {
         public void onConnectionStateChange(BluetoothGatt gatt, int status, int newState) {
             if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
                 status("Connected, discovering services…");
+                final BluetoothDevice device = gatt.getDevice();
+                mHandler.post(() -> {
+                    mConnected = true;
+                    mKnownDevice = device;
+                    mRetryDelay = MIN_RETRY_MS;
+                    mHandler.removeCallbacks(mWatchdog);
+                });
                 gatt.discoverServices();
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED || status != BluetoothGatt.GATT_SUCCESS) {
                 gatt.close();
@@ -298,8 +350,16 @@ public class BlePttClient {
                     if (mGatt == gatt) {
                         mGatt = null;
                     }
-                    if (!mStopped) {
-                        status("Disconnected; reconnecting");
+                    mConnected = false;
+                    if (mStopped) {
+                        return;
+                    }
+                    if (mKnownDevice != null) {
+                        // Mic turned off / out of range: wait for it in the background.
+                        status("Disconnected; waiting for it to come back");
+                        connect(mKnownDevice, true);
+                    } else {
+                        status("Disconnected; retrying");
                         retryLater();
                     }
                 });

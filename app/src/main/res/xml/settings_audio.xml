@@ -114,6 +114,13 @@
             app:iconSpaceReserved="false"/>
         <CheckBoxPreference
             android:defaultValue="false"
+            android:dependency="bt_auto_sco"
+            android:key="bt_sco_on_demand"
+            android:title="@string/btScoOnDemand"
+            android:summary="@string/btScoOnDemandSum"
+            app:iconSpaceReserved="false"/>
+        <CheckBoxPreference
+            android:defaultValue="false"
             android:key="bt_media_button_ptt"
             android:title="@string/btMediaButtonPtt"
             android:summary="@string/btMediaButtonPttSum"

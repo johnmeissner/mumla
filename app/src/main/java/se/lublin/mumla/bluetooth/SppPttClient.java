@@ -45,7 +45,7 @@ public class SppPttClient {
     private static final String TAG = "SppPttClient";
     private static final UUID SPP_UUID = UUID.fromString("00001101-0000-1000-8000-00805f9b34fb");
     private static final long MIN_BACKOFF_MS = 3000;
-    private static final long MAX_BACKOFF_MS = 60000;
+    private static final long MAX_BACKOFF_MS = 5 * 60 * 1000;
 
     public interface Listener {
         void onPtt(boolean down);

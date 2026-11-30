@@ -55,6 +55,9 @@ public class BluetoothPttController implements BlePttClient.Listener {
 
     // Preference keys (also MDM restriction keys)
     public static final String PREF_AUTO_SCO = "bt_auto_sco";
+    /** Open the headset voice link only while someone is talking (saves battery). */
+    public static final String PREF_SCO_ON_DEMAND = "bt_sco_on_demand";
+    private static final long SCO_IDLE_CLOSE_MS = 5000;
     public static final String PREF_MEDIA_BUTTON_PTT = "bt_media_button_ptt";
     public static final String PREF_MEDIA_BUTTON_MODE = "bt_media_button_mode"; // hold | toggle
     public static final String PREF_BLE_ENABLED = "ble_ptt_enabled";
@@ -83,6 +86,8 @@ public class BluetoothPttController implements BlePttClient.Listener {
 
         void startBluetoothSco();
 
+        void stopBluetoothSco();
+
         /** Switch capture/playback to voice-communication/voice-call (needed for headsets). */
         void setVoiceCallAudio(boolean on);
     }
@@ -101,6 +106,8 @@ public class BluetoothPttController implements BlePttClient.Listener {
     private Object mAudioDeviceCallback; // AudioDeviceCallback, API 23+
     private BroadcastReceiver mScoStateReceiver;
     private boolean mVoiceCallAudio;
+    private final java.util.Set<Integer> mTalkingSessions = new java.util.HashSet<>();
+    private final Runnable mCloseIdleSco = this::closeOnDemandSco;
 
     public BluetoothPttController(Context context, Host host) {
         mContext = context;
@@ -125,6 +132,9 @@ public class BluetoothPttController implements BlePttClient.Listener {
 
     /** Server session ended. */
     public void onDisconnected() {
+        mVoiceCallAudio = false;
+        mHandler.removeCallbacks(mCloseIdleSco);
+        mTalkingSessions.clear();
         unregisterScoStateReceiver();
         releaseMediaSession();
         releaseAutoSco();
@@ -239,8 +249,58 @@ public class BluetoothPttController implements BlePttClient.Listener {
     private boolean mRoutedToHeadset;
     private boolean mWarnedNoHeadset;
 
+    private boolean onDemand() {
+        return mPrefs.getBoolean(PREF_AUTO_SCO, false) && mPrefs.getBoolean(PREF_SCO_ON_DEMAND, false);
+    }
+
+    /**
+     * A user's talk state changed (including our own). With on-demand headset audio, open the
+     * link while anyone talks and close it after a short silence.
+     */
+    public void onTalkState(int session, boolean talking) {
+        if (talking) mTalkingSessions.add(session);
+        else mTalkingSessions.remove(session);
+        if (!onDemand() || !mHost.isSessionConnected()) {
+            return;
+        }
+        mHandler.removeCallbacks(mCloseIdleSco);
+        if (!mTalkingSessions.isEmpty()) {
+            openSco();
+        } else if (mRoutedToHeadset) {
+            mHandler.postDelayed(mCloseIdleSco, SCO_IDLE_CLOSE_MS);
+        }
+    }
+
+    private void closeOnDemandSco() {
+        if (!onDemand() || !mTalkingSessions.isEmpty() || !mRoutedToHeadset) return;
+        Log.i(TAG, "Idle: closing Bluetooth voice link");
+        stopHeadsetRouting();
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            try {
+                mHost.stopBluetoothSco();
+            } catch (RuntimeException ignored) {
+            }
+        }
+    }
+
     private void maybeStartSco() {
         if (!mPrefs.getBoolean(PREF_AUTO_SCO, false) || !mHost.isSessionConnected()) {
+            return;
+        }
+        if (onDemand()) {
+            // Only check that a headset exists (to warn early); open the link when audio starts.
+            if (findHeadset() == null && !mWarnedNoHeadset) {
+                mWarnedNoHeadset = true;
+                android.widget.Toast.makeText(mContext, se.lublin.mumla.R.string.btNoHeadsetAudio,
+                        android.widget.Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+        openSco();
+    }
+
+    private void openSco() {
+        if (mRoutedToHeadset) {
             return;
         }
         try {
@@ -330,7 +390,10 @@ public class BluetoothPttController implements BlePttClient.Listener {
         mRoutedToHeadset = true;
         if (!mVoiceCallAudio) {
             mVoiceCallAudio = true;
-            mHost.setVoiceCallAudio(true);
+            // Already voice-call audio when connected with "Use Bluetooth headset audio".
+            if (!mPrefs.getBoolean(PREF_AUTO_SCO, false)) {
+                mHost.setVoiceCallAudio(true);
+            }
         }
     }
 
@@ -341,10 +404,12 @@ public class BluetoothPttController implements BlePttClient.Listener {
     }
 
     private void stopHeadsetRouting() {
-        if (mVoiceCallAudio) {
+        // With "Use Bluetooth headset audio" on, the session keeps voice-call audio for its whole
+        // lifetime (set at connect), so leave it, and avoid an audio reload on every on-demand
+        // open/close. Only revert what the manual toggle switched.
+        if (mVoiceCallAudio && !mPrefs.getBoolean(PREF_AUTO_SCO, false)) {
             mVoiceCallAudio = false;
-            // With "Use Bluetooth headset audio" on, the session keeps voice-call audio anyway.
-            if (!mPrefs.getBoolean(PREF_AUTO_SCO, false) && mHost.isSessionConnected()) {
+            if (mHost.isSessionConnected()) {
                 mHost.setVoiceCallAudio(false);
             }
         }
@@ -430,6 +495,15 @@ public class BluetoothPttController implements BlePttClient.Listener {
         }
     }
 
+    /** BLE delivers PTT for this mic, so stop probing it over classic serial (saves battery). */
+    private void stopSppProbing() {
+        if (mSpp != null) {
+            Log.i(TAG, "BLE PTT works; stopping serial (SPP) probing");
+            mSpp.stop();
+            mSpp = null;
+        }
+    }
+
     /** PTT state from any external mic path; de-duplicated across paths. */
     private void externalPtt(boolean down) {
         if (down && !mBlePressed) {
@@ -482,7 +556,10 @@ public class BluetoothPttController implements BlePttClient.Listener {
         if (wantChar.isEmpty()) {
             // Nothing learned: use the built-in protocols (Inrico, Zello-style buttons).
             Boolean down = KnownPttProtocols.decodeBle(characteristic, value);
-            if (down != null) externalPtt(down);
+            if (down != null) {
+                stopSppProbing();
+                externalPtt(down);
+            }
             return;
         }
         if (!characteristic.toString().equalsIgnoreCase(wantChar)) {
@@ -491,6 +568,7 @@ public class BluetoothPttController implements BlePttClient.Listener {
         String press = mPrefs.getString(PREF_BLE_PRESS, "");
         String release = mPrefs.getString(PREF_BLE_RELEASE, "");
         if (BlePttClient.matches(press, value)) {
+            stopSppProbing();
             if (BlePttClient.normalizeHex(release).isEmpty()) {
                 mHost.pttToggle(); // press-only device: each press toggles
             } else {
