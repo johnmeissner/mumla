@@ -191,6 +191,34 @@ microphone service directly at boot, so opening the app is required.)
 }
 ```
 
+### Example: BTECH BS-22 speaker mic, fully automatic
+
+Set the same policy on both `me.radiomesh.mumla` and `me.radiomesh.mumla.mdm`.
+Each phone still needs the BS-22 paired once in Android's Bluetooth
+settings, with *Phone calls* allowed.
+
+```json
+{
+  "managed_servers": [
+    {
+      "key": "radiomesh",
+      "name": "Radiomesh",
+      "host": "mumble.radiomesh.me",
+      "password": "s3cret",
+      "default_channel": "Local",
+      "auto_connect": true
+    }
+  ],
+  "start_on_boot": true,
+  "audioInputMethod": "ptt",
+  "ble_ptt_enabled": true,
+  "bt_auto_sco": true
+}
+```
+
+The BS-22's PTT is recognised by the built-in profile, so no
+`ble_ptt_characteristic` / press / release values are needed.
+
 ## Testing without an MDM
 
 Install Google's [Test DPC](https://github.com/googlesamples/android-testdpc),
